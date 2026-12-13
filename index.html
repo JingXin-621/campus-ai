@@ -148,15 +148,12 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
    ===================================================================== */
 #dock{position:fixed;bottom:0;inset-inline:0;z-index:50;padding:0 10px 12px;pointer-events:none;}
 #dock .dock-inner{pointer-events:auto;display:flex;align-items:flex-end;gap:10px;margin:0 auto;width:max-content;padding:10px 16px;border-radius:26px;}
-.dock-item{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;transition:transform .45s var(--spring),box-shadow .3s var(--ease-out);transform-origin:50% 100%;will-change:transform;}
+.dock-item{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;transition:box-shadow .3s var(--ease-out);}
 .dock-item.active{box-shadow:0 0 0 2px var(--accent),0 12px 28px -6px var(--accent);}
 /* 停靠栏照片导航项：照片铺满 + 玻璃压层 + 底部小字 */
 .dock-photo{position:relative;overflow:hidden;background-size:cover;background-position:center;padding:0;}
 .dock-photo::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(0,0,0,.38));pointer-events:none;}
 .dock-label{position:absolute;inset-inline:0;bottom:5px;z-index:1;font-size:9px;line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);text-align:center;letter-spacing:.05em;}
-/* 选中弹出：点击瞬间一次弹簧弹起，随后回落（非持续抬升） */
-@keyframes dock-pop{0%{transform:translateY(0) scale(1);}40%{transform:translateY(-20px) scale(1.25);}75%{transform:translateY(-7px) scale(1.08);}100%{transform:translateY(0) scale(1);}}
-.dock-item.pop{animation:dock-pop .6s var(--ease-out);}
 
 /* =====================================================================
    横向分页结构（新增）：外层横向 scroll-snap + 内层纵向滚动
@@ -569,12 +566,7 @@ window.addEventListener('keydown', e => {
 
 /* 导航 / 停靠栏 / 按钮跳转 */
 navItems.forEach(n => n.addEventListener('click', () => goTo(pages.findIndex(p => p.dataset.theme === n.dataset.nav))));
-dockItems.forEach(d => d.addEventListener('click', () => {
-  d.style.transform = '';          // 清掉悬停抬升，让选中弹出从静止开始
-  d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop');
-  d.onanimationend = () => d.classList.remove('pop');
-  goTo(+d.dataset.page);
-}));
+dockItems.forEach(d => d.addEventListener('click', () => goTo(+d.dataset.page)));
 document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
   goTo(pages.findIndex(p => p.dataset.theme === b.dataset.goto));
 }));
@@ -872,35 +864,9 @@ window.addEventListener('resize', renderWheel);
 renderWheel();
 
 /* =====================================================================
-   玻璃停靠栏：鼠标悬停 / 手指划过时弹簧轻跳（灵动悦动）
-   —— 仅划过时短暂跳动，选中项不抬升、不撑开空隙，保持稳定
+   玻璃停靠栏：静态，与顶部导航一致——只高亮、不弹起
    点击切换由「导航 / 停靠栏 / 按钮跳转」中的 dockItems click 统一处理
    ===================================================================== */
-const dock = document.getElementById('dock');
-let dockHoverX = null;
-function renderDock(){
-  dockItems.forEach(item => {
-    let ty = 0, s = 1;
-    if (dockHoverX != null) {
-      const r = item.getBoundingClientRect();
-      const d = Math.abs(dockHoverX - (r.left + r.width/2));
-      const lift = Math.max(0, 1 - d/150);   // 靠近则抬升，衰减平滑
-      ty = -lift * 16; s = 1 + lift * 0.28;
-    }
-    item.style.transform = `translateY(${ty}px) scale(${s})`;
-  });
-}
-dock.querySelector('.dock-inner').addEventListener('mousemove', e => { dockHoverX = e.clientX; renderDock(); });
-dock.querySelector('.dock-inner').addEventListener('mouseleave', () => { dockHoverX = null; renderDock(); });
-let touchStartX = null, touchSlid = false;
-dock.querySelector('.dock-inner').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; touchSlid = false; }, { passive: true });
-dock.querySelector('.dock-inner').addEventListener('touchmove', e => {
-  const t = e.touches[0];
-  if (!touchSlid && touchStartX != null && Math.abs(t.clientX - touchStartX) > 8) touchSlid = true; // 超过阈值才算划过，避免点按误触相邻项
-  if (touchSlid) dockHoverX = t.clientX;
-  renderDock();
-}, { passive: true });
-dock.querySelector('.dock-inner').addEventListener('touchend', () => { dockHoverX = null; touchStartX = null; touchSlid = false; renderDock(); });
 
 /* 初始渲染 */
 setTheme(THEMES.home);
