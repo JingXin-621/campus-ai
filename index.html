@@ -158,11 +158,16 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 <!-- ===== 登录界面（前置环节：未登录先展示，登录后进入主功能） ===== -->
 <div id="loginOverlay" class="login-overlay">
   <div class="login-card glass refract">
-    <div class="flex items-center gap-3">
-      <div class="login-logo">青科</div>
-      <div class="leading-none">
-        <div class="card-title text-xl">校园档案 · 登录</div>
-        <div class="mag-label text-[10px] mt-0.5">Campus Archive</div>
+    <!-- 登录页配图（校园场景）：替换图改 PHOTOS.login -->
+    <div class="relative overflow-hidden rounded-2xl" style="height:150px;">
+      <div class="photo-layer" data-photo="login"></div>
+      <div class="photo-scrim"></div>
+      <div class="absolute z-10 bottom-3 left-4 flex items-center gap-2">
+        <div class="login-logo">青科</div>
+        <div class="leading-none">
+          <div class="text-white font-bold">校园档案 · 登录</div>
+          <div class="mag-label text-[9px] mt-0.5">Campus Archive</div>
+        </div>
       </div>
     </div>
     <label class="card-sub text-sm block mt-5">账号</label>
@@ -303,6 +308,7 @@ const THEMES = {
 const PHOTOS = {
   campus:   U('photo-1541339907198-e08756dedf3f'), // 校园经历 · 校园
   library:  U('photo-1507842217343-583bb7270b66'), // 档案 · 图书馆（停靠栏"档案"）
+  login:    U('photo-1541339907198-e08756dedf3f'), // 登录页配图（校园）· 换图改这里
 };
 /* 把 data-photo 的元素填充成照片（失败时显示渐变兜底） */
 document.querySelectorAll('.photo-layer[data-photo], .photo-thumb[data-photo], .dock-photo[data-photo]').forEach(el => {
@@ -548,20 +554,20 @@ if (growthFrame) {
 document.getElementById('tabDashboard').addEventListener('click', () => switchGrowth('dashboard'));
 document.getElementById('tabCareer').addEventListener('click', () => switchGrowth('career'));
 
-/* 初始渲染 */
 /* =====================================================================
    登录闸门（前端占位）：未登录先显示登录，登录成功后进入主功能
-   —— 接真实后端时，把 doLogin() 里的 localStorage 校验替换为后端登录接口
+   —— 登录态用 sessionStorage：仅本次会话有效，关闭页面/重新打开回到登录页
+   —— 接真实后端时，把 doLogin() 里的 sessionStorage 校验替换为后端登录接口
    ===================================================================== */
 const SESSION_KEY = 'site_session_v1';
 const loginOverlay = document.getElementById('loginOverlay');
 const loginUserName = document.getElementById('loginUserName');
-function isLoggedIn(){ try { return !!localStorage.getItem(SESSION_KEY); } catch(e){ return true; } }
+function isLoggedIn(){ try { return !!sessionStorage.getItem(SESSION_KEY); } catch(e){ return false; } }
 function showLogin(){ loginOverlay.style.display = 'flex'; }
 function hideLogin(){ loginOverlay.style.display = 'none'; }
 function doLogin(user){
   // 占位校验：真实后端请改为 fetch 登录接口，成功后保存会话 token
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ user, time: Date.now() })); } catch(e){}
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ user, time: Date.now() })); } catch(e){}
   loginUserName.textContent = user;
   hideLogin();
 }
@@ -573,13 +579,14 @@ document.getElementById('loginBtn').addEventListener('click', () => {
 });
 document.getElementById('loginGuest').addEventListener('click', () => doLogin('游客'));
 document.getElementById('logoutBtn').addEventListener('click', () => {
-  try { localStorage.removeItem(SESSION_KEY); } catch(e){}
+  try { sessionStorage.removeItem(SESSION_KEY); } catch(e){}
   showLogin();
 });
-// 会话保持：刷新/下次打开仍保持登录；退出才回到登录页
+/* 登录态判断（桌面/移动端一致）：sessionStorage 无会话 → 显示登录；
+   刷新本页会话仍在（跳过登录），关闭标签页/重新打开 → 会话清空 → 回到登录页 */
 if (isLoggedIn()) {
   hideLogin();
-  try { loginUserName.textContent = JSON.parse(localStorage.getItem(SESSION_KEY)).user; } catch(e){}
+  try { loginUserName.textContent = JSON.parse(sessionStorage.getItem(SESSION_KEY)).user; } catch(e){}
 } else {
   showLogin();
 }
