@@ -279,10 +279,31 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
             <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:300ms"><div class="photo-layer" data-photo="campus"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">校园经历</h3><p class="photo-sub text-sm">占位文字</p></div></div>
             <!-- 荣誉证书 -->
             <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:400ms"><div class="photo-layer" data-photo="honor"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">荣誉证书</h3><p class="photo-sub text-sm">占位文字</p></div></div>
-            <!-- 数据统计（数据面板）· 外部入口：成长罗盘 -->
-            <div class="glass card-follow photo-card rounded-3xl p-5 lg:col-span-2 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:500ms"><div class="photo-layer" data-photo="data"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10 flex items-end justify-between gap-3"><div><h3 class="photo-title">数据统计</h3><p class="photo-sub text-sm">成长轨迹数据占位</p></div><a id="growthLink" href="https://dynamic-cactus-68c80b.netlify.app/" target="_blank" rel="noopener" data-magnet class="neu-btn shrink-0 rounded-xl px-4 py-2 text-white font-semibold text-sm inline-flex items-center gap-1" style="background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 20px -6px var(--accent);">打开成长罗盘 ↗</a></div></div>
+            <!-- 数据统计（数据面板） -->
+            <div class="glass card-follow photo-card rounded-3xl p-5 lg:col-span-2 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:500ms"><div class="photo-layer" data-photo="data"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">数据统计</h3><p class="photo-sub text-sm">成长轨迹数据占位</p></div></div>
             <!-- 技能标签（工具/笔记） -->
             <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:600ms"><div class="photo-layer" data-photo="skills"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">技能标签</h3><p class="photo-sub text-sm">占位文字</p></div></div>
+          </div>
+
+          <!-- 成长罗盘（外部功能内嵌，iframe 地址见 EXTERNAL_GROWTH_URL 常量） -->
+          <div class="mt-12" data-reveal>
+            <div class="glass refract rounded-3xl overflow-hidden">
+              <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/25">
+                <div>
+                  <p class="mag-label text-xs">GROWTH / 成长罗盘</p>
+                  <h3 class="card-title text-xl mt-1">成长总览</h3>
+                </div>
+                <a href="https://dynamic-cactus-68c80b.netlify.app/" target="_blank" rel="noopener" class="neu-btn shrink-0 rounded-xl px-3 py-1.5 text-white text-xs font-semibold inline-flex items-center gap-1" style="background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 20px -6px var(--accent);">新标签页打开 ↗</a>
+              </div>
+              <div class="relative">
+                <iframe id="growthFrame" title="成长罗盘" class="w-full block" style="height:min(620px,72vh);border:0;background:rgba(255,255,255,0.15);"></iframe>
+                <div id="growthFallback" class="absolute inset-0 flex-col items-center justify-center gap-3 p-6 text-center" style="display:none;background:rgba(255,255,255,0.72);backdrop-filter:blur(10px);">
+                  <div class="card-title text-lg">内容未能内嵌显示</div>
+                  <p class="card-sub text-sm">该功能网站可能设置了禁止内嵌的安全策略（X-Frame-Options / CSP）或网络不可用，请在新标签页打开。</p>
+                  <a href="https://dynamic-cactus-68c80b.netlify.app/" target="_blank" rel="noopener" class="neu-btn rounded-xl px-5 py-2 text-white font-semibold text-sm" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">在新标签页打开 ↗</a>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- 成就总览（动态，一键总览） -->
@@ -444,7 +465,7 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 const U = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1600&q=70`;
 
 /* =====================================================================
-   外部功能入口链接（以后改网址：只改下面这个常量即可）
+   外部功能入口链接（内嵌 iframe 地址，以后改网址只改这个常量）
    ===================================================================== */
 const EXTERNAL_GROWTH_URL = 'https://dynamic-cactus-68c80b.netlify.app/'; // 成长罗盘 · 大学生成长档案与生涯发展平台
 const THEMES = {
@@ -902,8 +923,16 @@ dock.querySelector('.dock-inner').addEventListener('touchmove', e => {
 }, { passive: true });
 dock.querySelector('.dock-inner').addEventListener('touchend', () => { dockHoverX = null; touchStartX = null; touchSlid = false; renderDock(); });
 
-/* 外部功能入口：把「打开成长罗盘」按钮的跳转地址绑定到 EXTERNAL_GROWTH_URL 常量 */
-document.getElementById('growthLink').href = EXTERNAL_GROWTH_URL;
+/* 外部功能入口：内嵌「成长罗盘」iframe（地址配置见 EXTERNAL_GROWTH_URL 常量） */
+const growthFrame = document.getElementById('growthFrame');
+const growthFallback = document.getElementById('growthFallback');
+if (growthFrame) {
+  growthFrame.src = EXTERNAL_GROWTH_URL; // 改网址只改 EXTERNAL_GROWTH_URL 常量
+  let frameLoaded = false;
+  growthFrame.addEventListener('load', () => { frameLoaded = true; });
+  // 兜底：12 秒仍未加载（被 X-Frame-Options/CSP 拦截或网络问题）则显示占位提示 + 新标签页按钮
+  setTimeout(() => { if (!frameLoaded) growthFallback.style.display = 'flex'; }, 12000);
+}
 
 /* 初始渲染 */
 setTheme(THEMES.home);
