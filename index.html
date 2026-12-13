@@ -134,6 +134,13 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 .card-title{color:#0f172a;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.35);}
 .card-sub{color:#334155;text-shadow:0 1px 0 rgba(255,255,255,.25);}
 
+/* 登录界面（前置环节） */
+.login-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,15,30,0.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
+.login-card{width:min(380px,100%);padding:28px;border-radius:24px;}
+.login-logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 14px -2px var(--accent);}
+.login-input{width:100%;margin-top:6px;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.5);color:#0f172a;outline:none;font-size:14px;transition:border-color var(--t-fast) var(--ease-out);}
+.login-input:focus{border-color:var(--accent);}
+
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;}
   [data-reveal]{opacity:1;transform:none;}
@@ -144,6 +151,28 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 <body>
 
 <!-- 效果4 · 聚光灯 -->
+<!-- ===== 登录界面（前置环节：未登录先展示，登录后进入主功能） ===== -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-card glass refract">
+    <div class="flex items-center gap-3">
+      <div class="login-logo">青科</div>
+      <div class="leading-none">
+        <div class="card-title text-xl">校园档案 · 登录</div>
+        <div class="mag-label text-[10px] mt-0.5">Campus Archive</div>
+      </div>
+    </div>
+    <label class="card-sub text-sm block mt-5">账号</label>
+    <input id="loginUser" type="text" class="login-input" placeholder="演示账号：demo" autocomplete="username" />
+    <label class="card-sub text-sm block mt-3">密码</label>
+    <input id="loginPass" type="password" class="login-input" placeholder="演示密码：123456" autocomplete="current-password" />
+    <div class="mt-5 flex gap-3">
+      <button id="loginBtn" class="neu-btn flex-1 rounded-xl px-5 py-2.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">登录</button>
+      <button id="loginGuest" class="neu-btn rounded-xl px-5 py-2.5 text-white font-semibold">游客进入</button>
+    </div>
+    <p class="card-sub text-xs mt-4">演示为前端占位校验（账号密码任意非空即可，示例 demo / 123456）；接真实后端请替换 doLogin()。</p>
+  </div>
+</div>
+
 <div id="spotlight"></div>
 
 <!-- 背景舞台 -->
@@ -171,7 +200,10 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
       <button class="nav-item active px-3 sm:px-4 py-1.5 text-sm text-white" data-nav="home">首页</button>
       <button class="nav-item px-3 sm:px-4 py-1.5 text-sm text-white/80" data-nav="archive">档案</button>
     </nav>
-    <div class="hidden sm:flex items-center gap-2 text-white/80 text-xs"><span class="breath-dot"></span><span>AI 原型在线</span></div>
+    <div class="flex items-center gap-2">
+      <span class="hidden sm:flex items-center gap-2 text-white/80 text-xs"><span class="breath-dot"></span><span id="loginUserName">游客</span></span>
+      <button id="logoutBtn" class="neu-btn rounded-xl px-3 py-1.5 text-white text-xs font-semibold">退出</button>
+    </div>
   </div>
 </header>
 
@@ -500,6 +532,46 @@ if (growthFrame) {
 }
 
 /* 初始渲染 */
+/* =====================================================================
+   登录闸门（前端占位）：未登录先显示登录，登录成功后进入主功能
+   —— 接真实后端时，把 doLogin() 里的 localStorage 校验替换为后端登录接口
+   ===================================================================== */
+const SESSION_KEY = 'site_session_v1';
+const loginOverlay = document.getElementById('loginOverlay');
+const loginUserName = document.getElementById('loginUserName');
+function isLoggedIn(){ try { return !!localStorage.getItem(SESSION_KEY); } catch(e){ return true; } }
+function showLogin(){ loginOverlay.style.display = 'flex'; }
+function hideLogin(){ loginOverlay.style.display = 'none'; }
+function doLogin(user){
+  // 占位校验：真实后端请改为 fetch 登录接口，成功后保存会话 token
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ user, time: Date.now() })); } catch(e){}
+  loginUserName.textContent = user;
+  hideLogin();
+}
+document.getElementById('loginBtn').addEventListener('click', () => {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  if (!u || !p) { alert('请输入账号和密码'); return; }
+  doLogin(u);
+});
+document.getElementById('loginGuest').addEventListener('click', () => doLogin('游客'));
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  try { localStorage.removeItem(SESSION_KEY); } catch(e){}
+  showLogin();
+});
+// 会话保持：刷新/下次打开仍保持登录；退出才回到登录页
+if (isLoggedIn()) {
+  hideLogin();
+  try { loginUserName.textContent = JSON.parse(localStorage.getItem(SESSION_KEY)).user; } catch(e){}
+} else {
+  showLogin();
+}
+
+/* 主功能与生涯规划地址说明：
+   - EXTERNAL_GROWTH_URL = 主功能（成长罗盘），其内已含「生涯规划」（app 内导航「生涯发展 → 生涯规划」= #career 页）
+   - 生涯规划深链：EXTERNAL_GROWTH_URL + '#career'
+   - 生产地址 wnuhqttq.qwenwork.host 因 CSP frame-ancestors 禁止被本站 iframe 内嵌，故用可内嵌的 Netlify 版本 */
+
 setTheme(THEMES.home);
 onPageScroll();
 </script>
