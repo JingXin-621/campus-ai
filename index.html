@@ -145,6 +145,10 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 .growth-tab{position:relative;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:600;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);transition:all var(--t-fast) var(--ease-out);}
 .growth-tab.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;box-shadow:0 6px 16px -6px var(--accent);}
 
+/* 登录/注册切换页签 */
+.auth-tab{flex:1;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:600;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);transition:all var(--t-fast) var(--ease-out);}
+.auth-tab.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;box-shadow:0 6px 16px -6px var(--accent);}
+
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;}
   [data-reveal]{opacity:1;transform:none;}
@@ -170,15 +174,24 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
         </div>
       </div>
     </div>
-    <label class="card-sub text-sm block mt-5">账号</label>
-    <input id="loginUser" type="text" class="login-input" placeholder="演示账号：demo" autocomplete="username" />
+    <!-- 登录 / 注册 切换 -->
+    <div class="flex gap-2 mt-4">
+      <button id="tabLogin" class="auth-tab active">登录</button>
+      <button id="tabRegister" class="auth-tab">注册</button>
+    </div>
+    <label class="card-sub text-sm block mt-4">账号</label>
+    <input id="loginUser" type="text" class="login-input" placeholder="请输入账号" autocomplete="username" />
     <label class="card-sub text-sm block mt-3">密码</label>
-    <input id="loginPass" type="password" class="login-input" placeholder="演示密码：123456" autocomplete="current-password" />
+    <input id="loginPass" type="password" class="login-input" placeholder="请输入密码（至少4位）" autocomplete="current-password" />
+    <label class="card-sub text-sm block mt-3" id="confirmLabel" style="display:none;">确认密码</label>
+    <input id="loginConfirm" type="password" class="login-input" placeholder="再次输入密码" autocomplete="new-password" style="display:none;" />
     <div class="mt-5 flex gap-3">
       <button id="loginBtn" class="neu-btn flex-1 rounded-xl px-5 py-2.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">登录</button>
-      <button id="loginGuest" class="neu-btn rounded-xl px-5 py-2.5 text-white font-semibold">游客进入</button>
+      <button id="registerBtn" class="neu-btn flex-1 rounded-xl px-5 py-2.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));display:none;">注册</button>
+      <button id="loginGuest" class="neu-btn rounded-xl px-5 py-2.5 text-white font-semibold">游客</button>
     </div>
-    <p class="card-sub text-xs mt-4">演示为前端占位校验（账号密码任意非空即可，示例 demo / 123456）；接真实后端请替换 doLogin()。</p>
+    <p id="loginMsg" class="text-xs mt-3" style="color:#dc2626;min-height:16px;"></p>
+    <p class="card-sub text-xs mt-2">账号密码存本地浏览器（前端占位）；接真实后端请替换 register() / doLogin()。</p>
   </div>
 </div>
 
@@ -555,38 +568,80 @@ document.getElementById('tabDashboard').addEventListener('click', () => switchGr
 document.getElementById('tabCareer').addEventListener('click', () => switchGrowth('career'));
 
 /* =====================================================================
-   登录闸门（前端占位）：未登录先显示登录，登录成功后进入主功能
-   —— 登录态用 sessionStorage：仅本次会话有效，关闭页面/重新打开回到登录页
-   —— 接真实后端时，把 doLogin() 里的 sessionStorage 校验替换为后端登录接口
+   登录/注册闸门（前端占位，localStorage 长期持久化）
+   —— 注册产生账号密码存 localStorage；登录校验本地账号；不同设备/浏览器各自独立，均需登录
+   —— 真实后端请替换 register() / doLogin()，账号与密码校验改为服务端接口
    ===================================================================== */
+const USERS_KEY = 'site_users_v1';
 const SESSION_KEY = 'site_session_v1';
 const loginOverlay = document.getElementById('loginOverlay');
 const loginUserName = document.getElementById('loginUserName');
-function isLoggedIn(){ try { return !!sessionStorage.getItem(SESSION_KEY); } catch(e){ return false; } }
+function getUsers(){ try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch(e){ return {}; } }
+function saveUsers(u){ try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); } catch(e){} }
+function hashPwd(p){ // 占位哈希：真实后端请用 bcrypt / PBKDF2
+  let h = 5381, s = 's#:' + p;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return String(h >>> 0);
+}
+function isLoggedIn(){ try { return !!localStorage.getItem(SESSION_KEY); } catch(e){ return false; } }
 function showLogin(){ loginOverlay.style.display = 'flex'; }
 function hideLogin(){ loginOverlay.style.display = 'none'; }
+function setMsg(t){ document.getElementById('loginMsg').textContent = t || ''; }
 function doLogin(user){
-  // 占位校验：真实后端请改为 fetch 登录接口，成功后保存会话 token
-  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ user, time: Date.now() })); } catch(e){}
+  // 占位：真实后端登录成功后返回 token，这里用 localStorage 存会话
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ user, time: Date.now() })); } catch(e){}
   loginUserName.textContent = user;
   hideLogin();
 }
+
+// 登录 / 注册 切换
+function setAuthMode(mode){
+  const isReg = mode === 'register';
+  document.getElementById('tabLogin').classList.toggle('active', !isReg);
+  document.getElementById('tabRegister').classList.toggle('active', isReg);
+  document.getElementById('loginBtn').style.display = isReg ? 'none' : '';
+  document.getElementById('loginGuest').style.display = isReg ? 'none' : '';
+  document.getElementById('registerBtn').style.display = isReg ? '' : 'none';
+  document.getElementById('confirmLabel').style.display = isReg ? 'block' : 'none';
+  document.getElementById('loginConfirm').style.display = isReg ? 'block' : 'none';
+  setMsg('');
+}
+document.getElementById('tabLogin').addEventListener('click', () => setAuthMode('login'));
+document.getElementById('tabRegister').addEventListener('click', () => setAuthMode('register'));
+
+// 注册：创建账号（前端占位），成功后自动登录
+document.getElementById('registerBtn').addEventListener('click', () => {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const c = document.getElementById('loginConfirm').value;
+  if (!u || !p) { setMsg('请输入账号和密码'); return; }
+  if (p.length < 4) { setMsg('密码至少 4 位'); return; }
+  if (p !== c) { setMsg('两次密码不一致'); return; }
+  const users = getUsers();
+  if (users[u]) { setMsg('该账号已存在，请直接登录'); return; }
+  users[u] = { hash: hashPwd(p) };
+  saveUsers(users);
+  doLogin(u);
+});
+
+// 登录：校验本地账号（前端占位）
 document.getElementById('loginBtn').addEventListener('click', () => {
   const u = document.getElementById('loginUser').value.trim();
   const p = document.getElementById('loginPass').value;
-  if (!u || !p) { alert('请输入账号和密码'); return; }
+  if (!u || !p) { setMsg('请输入账号和密码'); return; }
+  const rec = getUsers()[u];
+  if (!rec || rec.hash !== hashPwd(p)) { setMsg('账号或密码错误（未注册请先注册）'); return; }
   doLogin(u);
 });
 document.getElementById('loginGuest').addEventListener('click', () => doLogin('游客'));
 document.getElementById('logoutBtn').addEventListener('click', () => {
-  try { sessionStorage.removeItem(SESSION_KEY); } catch(e){}
+  try { localStorage.removeItem(SESSION_KEY); } catch(e){}
   showLogin();
 });
-/* 登录态判断（桌面/移动端一致）：sessionStorage 无会话 → 显示登录；
-   刷新本页会话仍在（跳过登录），关闭标签页/重新打开 → 会话清空 → 回到登录页 */
+/* 登录态（长期持久化）：localStorage 有会话则跳过登录；退出或新设备/新浏览器无会话则需登录 */
 if (isLoggedIn()) {
   hideLogin();
-  try { loginUserName.textContent = JSON.parse(sessionStorage.getItem(SESSION_KEY)).user; } catch(e){}
+  try { loginUserName.textContent = JSON.parse(localStorage.getItem(SESSION_KEY)).user; } catch(e){}
 } else {
   showLogin();
 }
