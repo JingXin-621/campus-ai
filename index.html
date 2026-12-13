@@ -118,19 +118,15 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
    ===================================================================== */
 .stack{position:relative;height:340px;}
 .stack-card{position:absolute;left:50%;top:50%;width:min(300px,86%);height:210px;transform:translate(-50%,-50%);transform-origin:center;border-radius:1.5rem;overflow:hidden;transition:transform .55s var(--spring),opacity .4s var(--ease-out);}
-/* 堆叠状态：错落分层，透明度逐层升高，轮廓清晰 */
-.stack:not(.spread) .stack-card:nth-child(1){transform:translate(-56%,-60%) rotate(-6deg) scale(.96);opacity:.6;}
-.stack:not(.spread) .stack-card:nth-child(2){transform:translate(-52%,-56%) rotate(4deg) scale(.98);opacity:.75;}
-.stack:not(.spread) .stack-card:nth-child(3){transform:translate(-48%,-52%) rotate(-2deg) scale(.99);opacity:.9;}
-.stack:not(.spread) .stack-card:nth-child(4){transform:translate(-44%,-48%) rotate(0) scale(1);opacity:1;}
-/* 摊开状态：响应式网格，自适应视口完整展示、不溢出 */
+/* 堆叠错落/透明度由 JS 按条目数量动态计算，摊开为响应式网格自适应任意条数 */
 .stack.spread{height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px;padding-top:4px;}
 .stack.spread .stack-card{position:relative;left:auto;top:auto;transform:none;opacity:1;height:auto;min-height:210px;animation:spread-in .5s var(--ease-out) both;}
-.stack.spread .stack-card:nth-child(1){animation-delay:0ms;}
-.stack.spread .stack-card:nth-child(2){animation-delay:60ms;}
-.stack.spread .stack-card:nth-child(3){animation-delay:120ms;}
-.stack.spread .stack-card:nth-child(4){animation-delay:180ms;}
+.stack-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,86%);text-align:center;}
+.stack.spread .stack-empty{position:relative;left:auto;top:auto;transform:none;width:100%;}
 @keyframes spread-in{from{opacity:0;transform:translateY(18px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
+/* 成就表单弹窗 */
+#achForm{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s var(--ease-out);}
+#achForm.open{opacity:1;pointer-events:auto;}
 #lightbox{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity var(--t-base) var(--ease-out);}
 #lightbox.open{opacity:1;pointer-events:auto;}
 
@@ -292,18 +288,16 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
             <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:600ms"><div class="photo-layer" data-photo="skills"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">技能标签</h3><p class="photo-sub text-sm">占位文字</p></div></div>
           </div>
 
-          <!-- 成就总览（一键总览） -->
+          <!-- 成就总览（动态，一键总览） -->
           <div class="mt-24">
             <div class="flex items-center justify-between mb-8">
               <div><p class="mag-label text-xs" data-reveal>OVERVIEW / 总览</p><h2 class="text-2xl sm:text-4xl font-black text-white mt-2" data-reveal style="--d:80ms">成就总览</h2></div>
-              <button id="spreadBtn" data-magnet class="neu-btn rounded-2xl px-5 py-2.5 text-white font-semibold text-sm">一键总览</button>
+              <div class="flex items-center gap-3">
+                <button id="spreadBtn" data-magnet class="neu-btn rounded-2xl px-5 py-2.5 text-white font-semibold text-sm">一键总览</button>
+                <button id="addAchievementBtn" data-magnet class="neu-btn rounded-2xl px-5 py-2.5 text-white font-semibold text-sm" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">＋ 添加</button>
+              </div>
             </div>
-            <div class="stack" id="stack" data-reveal>
-              <div class="stack-card glass card-follow photo-card" data-photo="award"><div class="photo-layer" data-photo="award"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5 right-5"><div class="photo-title text-xl">国家奖学金</div><div class="photo-sub text-sm">占位荣誉</div></div></div>
-              <div class="stack-card glass card-follow photo-card" data-photo="math"><div class="photo-layer" data-photo="math"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5 right-5"><div class="photo-title text-xl">数学建模一等奖</div><div class="photo-sub text-sm">占位荣誉</div></div></div>
-              <div class="stack-card glass card-follow photo-card" data-photo="grad"><div class="photo-layer" data-photo="grad"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5 right-5"><div class="photo-title text-xl">优秀毕业生</div><div class="photo-sub text-sm">占位荣誉</div></div></div>
-              <div class="stack-card glass card-follow photo-card" data-photo="project"><div class="photo-layer" data-photo="project"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5 right-5"><div class="photo-title text-xl">大创项目结项</div><div class="photo-sub text-sm">占位成就</div></div></div>
-            </div>
+            <div class="stack" id="stack" data-reveal"></div>
           </div>
         </div>
       </div>
@@ -419,8 +413,30 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
   <div class="glass refract rounded-3xl p-6 relative text-center overflow-hidden" style="max-width:520px;">
     <div id="lightboxImg" class="h-44 rounded-2xl bg-cover bg-center"></div>
     <div class="card-title text-2xl mt-4" id="lightboxTitle">成就</div>
-    <div class="card-sub text-sm mt-2">全屏查看占位，后续填充详情。</div>
+    <div class="card-sub text-sm mt-2" id="lightboxDesc"></div>
     <button id="lightboxClose" class="neu-btn mt-6 px-6 py-2.5 rounded-xl text-white font-semibold">关闭</button>
+  </div>
+</div>
+
+<!-- ===== 成就表单弹窗（添加 / 编辑） ===== -->
+<div id="achForm">
+  <div id="achFormMask" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+  <div class="glass refract rounded-3xl p-6 relative w-full max-w-md">
+    <div class="flex items-center justify-between mb-4">
+      <div class="card-title text-xl" id="achFormTitle">添加成就</div>
+      <button id="achFormClose" class="neu-btn w-9 h-9 rounded-full grid place-items-center text-white">✕</button>
+    </div>
+    <label class="card-sub text-sm block">成就名称</label>
+    <input id="achName" class="w-full mt-1 mb-3 rounded-xl px-3 py-2 bg-white/70 border border-white/50 text-slate-800 outline-none" placeholder="例如：国家奖学金" />
+    <label class="card-sub text-sm block">介绍（可选）</label>
+    <textarea id="achDesc" class="w-full mt-1 mb-3 rounded-xl px-3 py-2 bg-white/70 border border-white/50 text-slate-800 outline-none" rows="2" placeholder="一句话介绍"></textarea>
+    <label class="card-sub text-sm block">主题照片</label>
+    <input id="achFile" type="file" accept="image/*" class="w-full mt-1 mb-2 text-sm text-slate-600" />
+    <input id="achUrl" type="text" class="w-full mb-4 rounded-xl px-3 py-2 bg-white/70 border border-white/50 text-slate-800 outline-none" placeholder="或粘贴图片 URL（可留空）" />
+    <div class="flex gap-3">
+      <button id="achSave" class="neu-btn rounded-xl px-5 py-2.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">保存</button>
+      <button id="achCancel" class="neu-btn rounded-xl px-5 py-2.5 text-white font-semibold">取消</button>
+    </div>
   </div>
 </div>
 
@@ -672,24 +688,165 @@ document.getElementById('expandMask').addEventListener('click', closeExpand);
 document.getElementById('expandClose').addEventListener('click', closeExpand);
 
 /* =====================================================================
-   新增效果6 · 一键总览
+   成就总览（动态）：数据数组 + 渲染 + 增删改 + 照片上传 + 一键总览
    ===================================================================== */
+const ACH_KEY = 'campus_achievements_v1';
 const stack = document.getElementById('stack');
 const spreadBtn = document.getElementById('spreadBtn');
+const lightbox = document.getElementById('lightbox');
+
+// —— 成就数据数组（默认示例放这里，改这里即可自定义默认条目）——
+let achievements = loadAchievements();
+function defaultAchievements(){
+  return [
+    { name: '国家奖学金', desc: '示例成就 · 点击「编辑」或「＋ 添加」换成你自己的', photo: 'award' },
+    { name: '数学建模一等奖', desc: '示例成就 · 占位说明', photo: 'math' },
+  ];
+}
+function loadAchievements(){
+  try { const raw = localStorage.getItem(ACH_KEY); if (raw) return JSON.parse(raw); } catch(e){}
+  return defaultAchievements();
+}
+function saveAchievements(){ try { localStorage.setItem(ACH_KEY, JSON.stringify(achievements)); } catch(e){} }
+
+// 照片解析：支持 PHOTOS 里的 key、完整 URL、或上传的 dataURL
+function resolvePhoto(p){
+  if (!p) return 'linear-gradient(160deg,var(--accent),var(--accent2))';
+  const src = PHOTOS[p] || p;
+  return `url("${src}"), linear-gradient(160deg,var(--accent),var(--accent2))`;
+}
+function escapeHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function bindFollowLight(card){
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+}
+// 堆叠错落：按条目数量动态计算，保证任意条数都不糊
+function applyStackedLayout(){
+  const cards = [...stack.querySelectorAll('.stack-card')];
+  const n = cards.length;
+  cards.forEach((card, idx) => {
+    const depth = (n - 1) - idx; // 0 = 顶层
+    const rot = (idx % 2 ? 1 : -1) * (depth * 1.3);
+    card.style.transform = `translate(-50%,-50%) translate(${rot*2}px, ${-depth*6}px) rotate(${rot}deg) scale(${1 - depth*0.01})`;
+    card.style.opacity = Math.max(0.35, 1 - depth*0.14);
+    card.style.zIndex = idx;
+  });
+}
+function renderAchievements(){
+  stack.innerHTML = '';
+  if (achievements.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'stack-empty glass refract rounded-3xl p-8';
+    empty.innerHTML = '<div class="card-title text-lg">还没有成就记录</div><p class="card-sub text-sm mt-2">点击「＋ 添加」开始记录你的高光时刻吧</p>';
+    stack.appendChild(empty);
+    return;
+  }
+  achievements.forEach((a, idx) => {
+    const card = document.createElement('div');
+    card.className = 'stack-card glass card-follow photo-card';
+    card.dataset.idx = idx;
+    card.innerHTML = `
+      <div class="photo-layer"></div>
+      <div class="photo-scrim"></div>
+      <div class="absolute z-20 top-3 right-3 flex gap-2">
+        <button class="ach-edit rounded-lg px-2.5 py-1 text-xs text-white bg-black/30 hover:bg-black/60 backdrop-blur-sm">编辑</button>
+        <button class="ach-del rounded-lg px-2.5 py-1 text-xs text-white bg-black/30 hover:bg-black/60 backdrop-blur-sm">删除</button>
+      </div>
+      <div class="absolute z-10 bottom-4 left-5 right-5">
+        <div class="photo-title text-xl">${escapeHtml(a.name)}</div>
+        <div class="photo-sub text-sm">${escapeHtml(a.desc)}</div>
+      </div>`;
+    card.querySelector('.photo-layer').style.backgroundImage = resolvePhoto(a.photo);
+    bindFollowLight(card);
+    card.addEventListener('click', e => {
+      if (e.target.closest('.ach-edit')) { openForm(idx); return; }
+      if (e.target.closest('.ach-del')) { removeAchievement(idx); return; }
+      if (stack.classList.contains('spread')) openLightbox(idx);
+    });
+    stack.appendChild(card);
+  });
+  if (!stack.classList.contains('spread')) applyStackedLayout();
+}
+
+// —— 一键总览（摊开 / 收起）——
 spreadBtn.addEventListener('click', () => {
   const spread = stack.classList.toggle('spread');
   spreadBtn.textContent = spread ? '收起' : '一键总览';
+  if (spread) {
+    stack.querySelectorAll('.stack-card').forEach(c => { c.style.transform=''; c.style.opacity=''; c.style.zIndex=''; });
+  } else {
+    applyStackedLayout();
+  }
 });
-const lightbox = document.getElementById('lightbox');
-function openLightbox(card){
-  document.getElementById('lightboxImg').style.backgroundImage = `url("${PHOTOS[card.dataset.photo]}"), linear-gradient(160deg,var(--accent),var(--accent2))`;
-  document.getElementById('lightboxTitle').textContent = card.querySelector('.photo-title').textContent;
-  lightbox.classList.add('open'); document.body.style.overflow='hidden';
+
+// —— 全屏查看 ——
+function openLightbox(idx){
+  const a = achievements[idx];
+  document.getElementById('lightboxImg').style.backgroundImage = resolvePhoto(a.photo);
+  document.getElementById('lightboxTitle').textContent = a.name;
+  document.getElementById('lightboxDesc').textContent = a.desc || '';
+  lightbox.classList.add('open'); document.body.style.overflow = 'hidden';
 }
-function closeLightbox(){ lightbox.classList.remove('open'); document.body.style.overflow=''; }
-document.querySelectorAll('.stack-card').forEach(c => c.addEventListener('click', () => { if (stack.classList.contains('spread')) openLightbox(c); }));
+function closeLightbox(){ lightbox.classList.remove('open'); document.body.style.overflow = ''; }
 document.getElementById('lightboxMask').addEventListener('click', closeLightbox);
 document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+
+// —— 添加 / 编辑 / 删除 + 照片上传 ——
+const achForm = document.getElementById('achForm');
+const achName = document.getElementById('achName');
+const achDesc = document.getElementById('achDesc');
+const achFile = document.getElementById('achFile');
+const achUrl = document.getElementById('achUrl');
+let editingIdx = null;
+let pendingFile = null;
+
+function openForm(idx){
+  editingIdx = idx;
+  pendingFile = null;
+  achFile.value = ''; achUrl.value = '';
+  document.getElementById('achFormTitle').textContent = (idx == null) ? '添加成就' : '编辑成就';
+  achName.value = (idx == null) ? '' : achievements[idx].name;
+  achDesc.value = (idx == null) ? '' : (achievements[idx].desc || '');
+  achForm.classList.add('open');
+}
+function closeForm(){ achForm.classList.remove('open'); }
+
+achFile.addEventListener('change', () => { pendingFile = achFile.files[0] || null; });
+document.getElementById('achSave').addEventListener('click', () => {
+  const name = achName.value.trim();
+  if (!name) { achName.focus(); return; }
+  const finish = (photo) => {
+    const item = { name, desc: achDesc.value.trim(), photo: photo || achUrl.value.trim() || ((editingIdx != null) ? achievements[editingIdx].photo : 'award') };
+    if (editingIdx == null) achievements.push(item); else achievements[editingIdx] = item;
+    saveAchievements();
+    renderAchievements();
+    closeForm();
+  };
+  if (pendingFile) {
+    const reader = new FileReader();
+    reader.onload = () => finish(reader.result);
+    reader.readAsDataURL(pendingFile);
+  } else {
+    finish('');
+  }
+});
+document.getElementById('achCancel').addEventListener('click', closeForm);
+document.getElementById('achFormClose').addEventListener('click', closeForm);
+document.getElementById('achFormMask').addEventListener('click', closeForm);
+document.getElementById('addAchievementBtn').addEventListener('click', () => openForm(null));
+
+function removeAchievement(idx){
+  achievements.splice(idx, 1);
+  saveAchievements();
+  renderAchievements();
+}
+
+// 初始渲染
+renderAchievements();
 
 /* =====================================================================
    新增效果7 · 透视轮（背景配色同步）
