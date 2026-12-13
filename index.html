@@ -279,8 +279,8 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
             <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:300ms"><div class="photo-layer" data-photo="campus"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">校园经历</h3><p class="photo-sub text-sm">占位文字</p></div></div>
             <!-- 荣誉证书 -->
             <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:400ms"><div class="photo-layer" data-photo="honor"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">荣誉证书</h3><p class="photo-sub text-sm">占位文字</p></div></div>
-            <!-- 数据统计（数据面板） -->
-            <div class="glass card-follow photo-card rounded-3xl p-5 lg:col-span-2 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:500ms"><div class="photo-layer" data-photo="data"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">数据统计</h3><p class="photo-sub text-sm">成长轨迹数据占位</p></div></div>
+            <!-- 数据统计（数据面板）· 外部入口：成长罗盘 -->
+            <div class="glass card-follow photo-card rounded-3xl p-5 lg:col-span-2 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:500ms"><div class="photo-layer" data-photo="data"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10 flex items-end justify-between gap-3"><div><h3 class="photo-title">数据统计</h3><p class="photo-sub text-sm">成长轨迹数据占位</p></div><a id="growthLink" href="https://dynamic-cactus-68c80b.netlify.app/" target="_blank" rel="noopener" data-magnet class="neu-btn shrink-0 rounded-xl px-4 py-2 text-white font-semibold text-sm inline-flex items-center gap-1" style="background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 20px -6px var(--accent);">打开成长罗盘 ↗</a></div></div>
             <!-- 技能标签（工具/笔记） -->
             <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:600ms"><div class="photo-layer" data-photo="skills"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">技能标签</h3><p class="photo-sub text-sm">占位文字</p></div></div>
           </div>
@@ -442,6 +442,11 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
    照片库：板块背景照片 + 模块前置照片（替换照片改这里）
    ===================================================================== */
 const U = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1600&q=70`;
+
+/* =====================================================================
+   外部功能入口链接（以后改网址：只改下面这个常量即可）
+   ===================================================================== */
+const EXTERNAL_GROWTH_URL = 'https://dynamic-cactus-68c80b.netlify.app/'; // 成长罗盘 · 大学生成长档案与生涯发展平台
 const THEMES = {
   home:    { accent:'#4f8ff7', accent2:'#7dd3fc', photo: U('photo-1541339907198-e08756dedf3f'), tint:'linear-gradient(180deg,rgba(224,242,254,.5),rgba(15,23,42,.42))' },
   archive: { accent:'#d99a55', accent2:'#f2c48d', photo: U('photo-1507842217343-583bb7270b66'), tint:'linear-gradient(180deg,rgba(255,244,224,.48),rgba(50,32,14,.5))' },
@@ -896,6 +901,9 @@ dock.querySelector('.dock-inner').addEventListener('touchmove', e => {
   renderDock();
 }, { passive: true });
 dock.querySelector('.dock-inner').addEventListener('touchend', () => { dockHoverX = null; touchStartX = null; touchSlid = false; renderDock(); });
+
+/* 外部功能入口：把「打开成长罗盘」按钮的跳转地址绑定到 EXTERNAL_GROWTH_URL 常量 */
+document.getElementById('growthLink').href = EXTERNAL_GROWTH_URL;
 
 /* 初始渲染 */
 setTheme(THEMES.home);
