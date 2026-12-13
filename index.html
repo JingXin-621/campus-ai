@@ -141,6 +141,10 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 .login-input{width:100%;margin-top:6px;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.5);color:#0f172a;outline:none;font-size:14px;transition:border-color var(--t-fast) var(--ease-out);}
 .login-input:focus{border-color:var(--accent);}
 
+/* 成长罗盘页签（成长总览 / 生涯规划 内嵌切换） */
+.growth-tab{position:relative;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:600;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);transition:all var(--t-fast) var(--ease-out);}
+.growth-tab.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;box-shadow:0 6px 16px -6px var(--accent);}
+
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;}
   [data-reveal]{opacity:1;transform:none;}
@@ -225,8 +229,7 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
               </h1>
               <p class="mt-6 text-white/70 text-lg max-w-md" data-reveal style="--d:700ms">视觉与交互原型，业务功能后续填充。</p>
               <div class="mt-8 flex flex-wrap items-center gap-4" data-reveal style="--d:850ms">
-                <button data-magnet class="neu-btn rounded-2xl px-7 py-3.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">开始体验</button>
-                <button data-magnet class="neu-btn rounded-2xl px-7 py-3.5 text-white font-semibold" data-goto="template">查看模板</button>
+                <button data-magnet class="neu-btn rounded-2xl px-7 py-3.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));" data-goto="archive">开始体验</button>
               </div>
             </div>
             <div class="lg:col-span-4 hidden lg:block">
@@ -245,12 +248,16 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
           <!-- 成长罗盘（外部功能内嵌，iframe 地址见 EXTERNAL_GROWTH_URL 常量） -->
           <div data-reveal>
             <div class="glass refract rounded-3xl overflow-hidden">
-              <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/25">
+              <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-white/25">
                 <div>
                   <p class="mag-label text-xs">GROWTH / 成长罗盘</p>
-                  <h3 class="card-title text-xl mt-1">成长总览</h3>
+                  <h3 class="card-title text-xl mt-1" id="growthTitle">成长总览</h3>
                 </div>
-                <a href="https://dynamic-cactus-68c80b.netlify.app/" target="_blank" rel="noopener" class="neu-btn shrink-0 rounded-xl px-3 py-1.5 text-white text-xs font-semibold inline-flex items-center gap-1" style="background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 20px -6px var(--accent);">新标签页打开 ↗</a>
+                <div class="flex items-center gap-2">
+                  <button id="tabDashboard" class="growth-tab active">成长总览</button>
+                  <button id="tabCareer" class="growth-tab">生涯规划</button>
+                  <a href="https://dynamic-cactus-68c80b.netlify.app/" target="_blank" rel="noopener" class="neu-btn shrink-0 rounded-xl px-3 py-1.5 text-white text-xs font-semibold inline-flex items-center gap-1" style="background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 20px -6px var(--accent);">新标签页打开 ↗</a>
+                </div>
               </div>
               <div class="relative">
                 <iframe id="growthFrame" title="成长罗盘" class="w-full block" style="height:min(620px,72vh);border:0;background:rgba(255,255,255,0.15);"></iframe>
@@ -520,16 +527,26 @@ dock.querySelector('.dock-inner').addEventListener('touchmove', e => {
 }, { passive: true });
 dock.querySelector('.dock-inner').addEventListener('touchend', () => { dockHoverX = null; touchStartX = null; touchSlid = false; renderDock(); });
 
-/* 外部功能入口：内嵌「成长罗盘」iframe（地址配置见 EXTERNAL_GROWTH_URL 常量） */
+/* 外部功能入口：内嵌「成长罗盘」iframe（地址配置见 EXTERNAL_GROWTH_URL 常量）
+   生涯规划 = app 内 #career 页；页签切换 iframe src 实现内嵌跳转，不离开本站 */
 const growthFrame = document.getElementById('growthFrame');
 const growthFallback = document.getElementById('growthFallback');
-if (growthFrame) {
-  growthFrame.src = EXTERNAL_GROWTH_URL; // 改网址只改 EXTERNAL_GROWTH_URL 常量
-  let frameLoaded = false;
-  growthFrame.addEventListener('load', () => { frameLoaded = true; });
-  // 兜底：12 秒仍未加载（被 X-Frame-Options/CSP 拦截或网络问题）则显示占位提示 + 新标签页按钮
-  setTimeout(() => { if (!frameLoaded) growthFallback.style.display = 'flex'; }, 12000);
+let growthLoaded = false;
+function switchGrowth(page){
+  // page: 'dashboard' → 成长总览(默认)；'career' → 生涯规划(#career)
+  growthFrame.src = EXTERNAL_GROWTH_URL + (page === 'career' ? '#career' : '');
+  document.getElementById('tabDashboard').classList.toggle('active', page !== 'career');
+  document.getElementById('tabCareer').classList.toggle('active', page === 'career');
+  document.getElementById('growthTitle').textContent = page === 'career' ? '生涯规划' : '成长总览';
 }
+if (growthFrame) {
+  switchGrowth('dashboard');
+  growthFrame.addEventListener('load', () => { growthLoaded = true; });
+  // 兜底：12 秒仍未加载（被 X-Frame-Options/CSP 拦截或网络问题）则显示占位提示 + 新标签页按钮
+  setTimeout(() => { if (!growthLoaded) growthFallback.style.display = 'flex'; }, 12000);
+}
+document.getElementById('tabDashboard').addEventListener('click', () => switchGrowth('dashboard'));
+document.getElementById('tabCareer').addEventListener('click', () => switchGrowth('career'));
 
 /* 初始渲染 */
 /* =====================================================================
