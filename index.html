@@ -10,7 +10,19 @@
    全局基础 —— iOS 27 液态毛玻璃 + 新拟态 + 赛博杂志排版
    ===================================================================== */
 :root{
+  /* ===== 设计令牌（站内统一变量；成长罗盘外层包裹/色调遮罩与各模块共用同一套） ===== */
+  /* 颜色 */
   --accent:#4f8ff7; --accent2:#7dd3fc; --ink:#0f172a;
+  --c-indigo:#6366f1; --c-sky:#38bdf8; --c-emerald:#34d399; --c-rose:#fb7185; --c-amber:#f59e0b;
+  /* 玻璃 */
+  --glass-bg:rgba(255,255,255,0.34); --glass-bg-strong:rgba(255,255,255,0.55);
+  --glass-blur:22px; --glass-border:rgba(255,255,255,0.42);
+  /* 圆角 */
+  --radius-sm:10px; --radius-md:16px; --radius-lg:24px;
+  /* 阴影 */
+  --shadow-card:inset 0 1px 0 rgba(255,255,255,0.6),inset 0 0 20px rgba(255,255,255,0.08),0 18px 45px rgba(0,0,0,0.28);
+  --shadow-soft:0 8px 32px rgba(30,64,175,0.08);
+  /* 动效 */
   --ease-out:cubic-bezier(0.16,1,0.3,1);
   --spring:cubic-bezier(0.34,1.56,0.64,1);
   --t-fast:200ms; --t-base:300ms; --t-slow:400ms;
@@ -146,6 +158,9 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 .growth-tab{position:relative;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:600;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);transition:all var(--t-fast) var(--ease-out);}
 .growth-tab.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;box-shadow:0 6px 16px -6px var(--accent);}
 
+/* 成长罗盘跨域统一色调遮罩（极淡，不挡交互、不破坏可读性） */
+.frame-tint{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(99,102,241,0.035),rgba(56,189,248,0.02));}
+
 /* 登录/注册切换页签 */
 .auth-tab{flex:1;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:600;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);transition:all var(--t-fast) var(--ease-out);}
 .auth-tab.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;box-shadow:0 6px 16px -6px var(--accent);}
@@ -277,6 +292,8 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
               </div>
               <div class="relative">
                 <iframe id="growthFrame" title="成长罗盘" class="w-full block" style="height:min(620px,72vh);border:0;background:rgba(255,255,255,0.15);"></iframe>
+                <!-- 跨域统一色调遮罩：pointer-events:none 不挡交互；若能拿到成长罗盘源码，应直接改其内部样式做到真正同源 -->
+                <div class="frame-tint" aria-hidden="true"></div>
                 <div id="growthFallback" class="absolute inset-0 flex-col items-center justify-center gap-3 p-6 text-center" style="display:none;background:rgba(255,255,255,0.72);backdrop-filter:blur(10px);">
                   <div class="card-title text-lg">内容未能内嵌显示</div>
                   <p class="card-sub text-sm">该功能网站可能设置了禁止内嵌的安全策略（X-Frame-Options / CSP）或网络不可用，请在新标签页打开。</p>
