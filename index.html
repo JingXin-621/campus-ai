@@ -158,6 +158,9 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 .dock-photo{position:relative;overflow:hidden;background-size:cover;background-position:center;padding:0;}
 .dock-photo::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(0,0,0,.38));pointer-events:none;}
 .dock-label{position:absolute;inset-inline:0;bottom:5px;z-index:1;font-size:9px;line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);text-align:center;letter-spacing:.05em;}
+/* 选中弹出：点击瞬间一次弹簧弹起，随后回落（非持续抬升） */
+@keyframes dock-pop{0%{transform:translateY(0) scale(1);}40%{transform:translateY(-20px) scale(1.25);}75%{transform:translateY(-7px) scale(1.08);}100%{transform:translateY(0) scale(1);}}
+.dock-item.pop{animation:dock-pop .6s var(--ease-out);}
 
 /* =====================================================================
    横向分页结构（新增）：外层横向 scroll-snap + 内层纵向滚动
@@ -545,7 +548,12 @@ window.addEventListener('keydown', e => {
 
 /* 导航 / 停靠栏 / 按钮跳转 */
 navItems.forEach(n => n.addEventListener('click', () => goTo(pages.findIndex(p => p.dataset.theme === n.dataset.nav))));
-dockItems.forEach(d => d.addEventListener('click', () => goTo(+d.dataset.page)));
+dockItems.forEach(d => d.addEventListener('click', () => {
+  d.style.transform = '';          // 清掉悬停抬升，让选中弹出从静止开始
+  d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop');
+  d.onanimationend = () => d.classList.remove('pop');
+  goTo(+d.dataset.page);
+}));
 document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
   goTo(pages.findIndex(p => p.dataset.theme === b.dataset.goto));
 }));
