@@ -116,17 +116,21 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 /* =====================================================================
    新增效果6 · 一键总览
    ===================================================================== */
-.stack{position:relative;height:320px;}
-.stack-card{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .6s var(--spring),opacity .4s var(--ease-out);}
-.stack.spread .stack-card:nth-child(1){transform:translate(-52%,-6%) rotate(-7deg);}
-.stack.spread .stack-card:nth-child(2){transform:translate(-18%,2%) rotate(-2deg);}
-.stack.spread .stack-card:nth-child(3){transform:translate(18%,2%) rotate(2deg);}
-.stack.spread .stack-card:nth-child(4){transform:translate(52%,-6%) rotate(7deg);}
-.stack.spread .stack-card{opacity:1;z-index:1;}
-.stack:not(.spread) .stack-card:nth-child(1){transform:translate(0,0) rotate(-3deg) scale(.97);}
-.stack:not(.spread) .stack-card:nth-child(2){transform:translate(0,-6px) rotate(-1deg) scale(.98);}
-.stack:not(.spread) .stack-card:nth-child(3){transform:translate(0,-12px) rotate(1deg) scale(.99);}
-.stack:not(.spread) .stack-card:nth-child(4){transform:translate(0,-18px) rotate(0) scale(1);}
+.stack{position:relative;height:340px;}
+.stack-card{position:absolute;left:50%;top:50%;width:min(300px,86%);height:210px;transform:translate(-50%,-50%);transform-origin:center;border-radius:1.5rem;overflow:hidden;transition:transform .55s var(--spring),opacity .4s var(--ease-out);}
+/* 堆叠状态：错落分层，透明度逐层升高，轮廓清晰 */
+.stack:not(.spread) .stack-card:nth-child(1){transform:translate(-56%,-60%) rotate(-6deg) scale(.96);opacity:.6;}
+.stack:not(.spread) .stack-card:nth-child(2){transform:translate(-52%,-56%) rotate(4deg) scale(.98);opacity:.75;}
+.stack:not(.spread) .stack-card:nth-child(3){transform:translate(-48%,-52%) rotate(-2deg) scale(.99);opacity:.9;}
+.stack:not(.spread) .stack-card:nth-child(4){transform:translate(-44%,-48%) rotate(0) scale(1);opacity:1;}
+/* 摊开状态：响应式网格，自适应视口完整展示、不溢出 */
+.stack.spread{height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px;padding-top:4px;}
+.stack.spread .stack-card{position:relative;left:auto;top:auto;transform:none;opacity:1;height:auto;min-height:210px;animation:spread-in .5s var(--ease-out) both;}
+.stack.spread .stack-card:nth-child(1){animation-delay:0ms;}
+.stack.spread .stack-card:nth-child(2){animation-delay:60ms;}
+.stack.spread .stack-card:nth-child(3){animation-delay:120ms;}
+.stack.spread .stack-card:nth-child(4){animation-delay:180ms;}
+@keyframes spread-in{from{opacity:0;transform:translateY(18px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
 #lightbox{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity var(--t-base) var(--ease-out);}
 #lightbox.open{opacity:1;pointer-events:auto;}
 
@@ -148,8 +152,8 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
    ===================================================================== */
 #dock{position:fixed;bottom:0;inset-inline:0;z-index:50;padding:0 10px 12px;pointer-events:none;}
 #dock .dock-inner{pointer-events:auto;display:flex;align-items:flex-end;gap:10px;margin:0 auto;width:max-content;padding:10px 16px;border-radius:26px;}
-.dock-item{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;transition:transform .22s var(--spring),box-shadow .22s var(--ease-out);transform-origin:50% 100%;will-change:transform;}
-.dock-item.active{box-shadow:0 0 0 2px var(--accent),0 10px 24px -6px var(--accent);}
+.dock-item{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;transition:transform .45s var(--spring),box-shadow .3s var(--ease-out);transform-origin:50% 100%;will-change:transform;}
+.dock-item.active{box-shadow:0 0 0 2px var(--accent),0 12px 28px -6px var(--accent);}
 /* 停靠栏照片导航项：照片铺满 + 玻璃压层 + 底部小字 */
 .dock-photo{position:relative;overflow:hidden;background-size:cover;background-position:center;padding:0;}
 .dock-photo::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(0,0,0,.38));pointer-events:none;}
@@ -291,11 +295,11 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
               <div><p class="mag-label text-xs" data-reveal>OVERVIEW / 总览</p><h2 class="text-2xl sm:text-4xl font-black text-white mt-2" data-reveal style="--d:80ms">成就总览</h2></div>
               <button id="spreadBtn" data-magnet class="neu-btn rounded-2xl px-5 py-2.5 text-white font-semibold text-sm">一键总览</button>
             </div>
-            <div class="stack" id="stack">
-              <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="🏆" data-reveal><div class="text-4xl">🏆</div><div class="card-title text-xl mt-3">国家奖学金</div><div class="card-sub text-sm">占位荣誉</div></div>
-              <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="🥇" data-reveal style="--d:100ms"><div class="text-4xl">🥇</div><div class="card-title text-xl mt-3">数学建模一等奖</div><div class="card-sub text-sm">占位荣誉</div></div>
-              <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="📜" data-reveal style="--d:200ms"><div class="text-4xl">📜</div><div class="card-title text-xl mt-3">优秀毕业生</div><div class="card-sub text-sm">占位荣誉</div></div>
-              <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="💻" data-reveal style="--d:300ms"><div class="text-4xl">💻</div><div class="card-title text-xl mt-3">大创项目结项</div><div class="card-sub text-sm">占位成就</div></div>
+            <div class="stack" id="stack" data-reveal>
+              <div class="stack-card glass card-follow photo-card" data-photo="award"><div class="photo-layer" data-photo="award"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5 right-5"><div class="photo-title text-xl">国家奖学金</div><div class="photo-sub text-sm">占位荣誉</div></div></div>
+              <div class="stack-card glass card-follow photo-card" data-photo="math"><div class="photo-layer" data-photo="math"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5 right-5"><div class="photo-title text-xl">数学建模一等奖</div><div class="photo-sub text-sm">占位荣誉</div></div></div>
+              <div class="stack-card glass card-follow photo-card" data-photo="grad"><div class="photo-layer" data-photo="grad"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5 right-5"><div class="photo-title text-xl">优秀毕业生</div><div class="photo-sub text-sm">占位荣誉</div></div></div>
+              <div class="stack-card glass card-follow photo-card" data-photo="project"><div class="photo-layer" data-photo="project"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5 right-5"><div class="photo-title text-xl">大创项目结项</div><div class="photo-sub text-sm">占位成就</div></div></div>
             </div>
           </div>
         </div>
@@ -409,8 +413,8 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 <!-- ===== 全屏查看 ===== -->
 <div id="lightbox">
   <div id="lightboxMask" class="absolute inset-0 bg-black/60 backdrop-blur-md"></div>
-  <div class="glass refract rounded-3xl p-8 relative text-center" style="max-width:520px;">
-    <div class="text-6xl" id="lightboxIcon">🏆</div>
+  <div class="glass refract rounded-3xl p-6 relative text-center overflow-hidden" style="max-width:520px;">
+    <div id="lightboxImg" class="h-44 rounded-2xl bg-cover bg-center"></div>
     <div class="card-title text-2xl mt-4" id="lightboxTitle">成就</div>
     <div class="card-sub text-sm mt-2">全屏查看占位，后续填充详情。</div>
     <button id="lightboxClose" class="neu-btn mt-6 px-6 py-2.5 rounded-xl text-white font-semibold">关闭</button>
@@ -449,6 +453,10 @@ const PHOTOS = {
   code:     U('photo-1555066931-4365d14bab8c'), // 代码模板 / 代码工程
   photo:    U('photo-1500530855697-b586d89ba3ee'), // 摄影记录
   paper:    U('photo-1456513080510-7bf3a84b82f8'), // 论文成果
+  award:    U('photo-1567427017947-545c5f8d16ad'), // 成绩总览 · 国家奖学金（奖杯）
+  math:     U('photo-1554224155-8d04cb21cd6c'), // 成绩总览 · 数学建模（计算）
+  grad:     U('photo-1523050854058-8df90110c9f1'), // 成绩总览 · 优秀毕业生（毕业）
+  project:  U('photo-1522071820081-009f0129c71c'), // 成绩总览 · 大创项目（团队协作）
 };
 /* 把 data-photo 的元素填充成照片（失败时显示渐变兜底） */
 document.querySelectorAll('.photo-layer[data-photo], .photo-thumb[data-photo], .dock-photo[data-photo]').forEach(el => {
@@ -499,6 +507,7 @@ function onPageScroll(){
     placeIndicator(activeNav);
     // 停靠栏激活
     dockItems.forEach(d => d.classList.toggle('active', +d.dataset.page === i));
+    renderDock(); // 选中项弹出 + 相邻项让位
     // 背景照片随当前模块过渡
     const key = pages[i].dataset.theme;
     if (THEMES[key]) setTheme(THEMES[key]);
@@ -665,8 +674,8 @@ spreadBtn.addEventListener('click', () => {
 });
 const lightbox = document.getElementById('lightbox');
 function openLightbox(card){
-  document.getElementById('lightboxIcon').textContent = card.dataset.overview;
-  document.getElementById('lightboxTitle').textContent = card.querySelector('.card-title').textContent;
+  document.getElementById('lightboxImg').style.backgroundImage = `url("${PHOTOS[card.dataset.photo]}"), linear-gradient(160deg,var(--accent),var(--accent2))`;
+  document.getElementById('lightboxTitle').textContent = card.querySelector('.photo-title').textContent;
   lightbox.classList.add('open'); document.body.style.overflow='hidden';
 }
 function closeLightbox(){ lightbox.classList.remove('open'); document.body.style.overflow=''; }
@@ -700,15 +709,26 @@ renderWheel();
    新增效果8 · 玻璃停靠栏（悬停抬起放大）
    ===================================================================== */
 const dock = document.getElementById('dock');
-dock.querySelector('.dock-inner').addEventListener('mousemove', e => {
-  dockItems.forEach(item => {
-    const r = item.getBoundingClientRect();
-    const d = Math.abs(e.clientX - (r.left + r.width/2));
-    const lift = Math.max(0, 1 - d / 150);
-    item.style.transform = `translateY(${-lift*18}px) scale(${1 + lift*0.32})`;
+let dockHoverX = null;
+function renderDock(){
+  const active = currentPage;
+  dockItems.forEach((item, i) => {
+    let tx = 0, ty = 0, s = 1;
+    const rel = i - active;
+    if (rel === 0) { ty = -16; s = 1.2; }             // 选中项弹出上浮
+    else if (Math.abs(rel) === 1) { tx = rel * 8; }    // 相邻项自动让位
+    if (dockHoverX != null) {                          // 悬停琴键抬起（叠加）
+      const r = item.getBoundingClientRect();
+      const d = Math.abs(dockHoverX - (r.left + r.width/2));
+      const lift = Math.max(0, 1 - d/150);
+      ty -= lift * 16; s = Math.max(s, 1 + lift*0.28);
+    }
+    item.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
   });
-});
-dock.querySelector('.dock-inner').addEventListener('mouseleave', () => { dockItems.forEach(i => i.style.transform = ''); });
+}
+dock.querySelector('.dock-inner').addEventListener('mousemove', e => { dockHoverX = e.clientX; renderDock(); });
+dock.querySelector('.dock-inner').addEventListener('mouseleave', () => { dockHoverX = null; renderDock(); });
+renderDock();
 
 /* 初始渲染 */
 setTheme(THEMES.home);
