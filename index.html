@@ -493,8 +493,9 @@ const dockItems = [...document.querySelectorAll('.dock-item')];
 let currentPage = 0;
 
 function goTo(i){
-  currentPage = Math.max(0, Math.min(pages.length-1, i));
-  viewport.scrollTo({ left: currentPage * viewport.clientWidth, behavior: 'smooth' });
+  // 只负责滚动，不直接改 currentPage；激活状态统一由 onPageScroll 依据实际 scrollLeft 判定，避免错配
+  const target = Math.max(0, Math.min(pages.length-1, i));
+  viewport.scrollTo({ left: target * viewport.clientWidth, behavior: 'smooth' });
 }
 
 /* 滚动时：同步导航/停靠栏/背景照片/分页视差透明度 */
