@@ -513,7 +513,11 @@ function setActivePage(i){
   placeIndicator(activeNav);
   dockItems.forEach(d => d.classList.toggle('active', +d.dataset.page === i));
   const key = pages[i].dataset.theme;
-  if (THEMES[key]) setTheme(THEMES[key]);
+  if (key === 'works') {
+    renderWheel(); // 作品页背景跟随透视轮当前项（默认第一项·校园项目）
+  } else if (THEMES[key]) {
+    setTheme(THEMES[key]);
+  }
 }
 function goTo(i){
   const target = Math.max(0, Math.min(pages.length-1, i));
