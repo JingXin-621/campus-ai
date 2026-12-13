@@ -135,8 +135,9 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 .card-sub{color:#334155;text-shadow:0 1px 0 rgba(255,255,255,.25);}
 
 /* 登录界面（前置环节） */
-.login-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,15,30,0.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
-.login-card{width:min(380px,100%);padding:28px;border-radius:24px;}
+.login-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden;}
+.login-bg-scrim{position:absolute;inset:0;background:rgba(10,15,30,0.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);}
+.login-card{position:relative;z-index:1;width:min(380px,100%);padding:28px;border-radius:24px;}
 .login-logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 14px -2px var(--accent);}
 .login-input{width:100%;margin-top:6px;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.5);color:#0f172a;outline:none;font-size:14px;transition:border-color var(--t-fast) var(--ease-out);}
 .login-input:focus{border-color:var(--accent);}
@@ -161,17 +162,15 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
 <!-- 效果4 · 聚光灯 -->
 <!-- ===== 登录界面（前置环节：未登录先展示，登录后进入主功能） ===== -->
 <div id="loginOverlay" class="login-overlay">
+  <!-- 登录页整屏配图（校园场景）：替换图改 PHOTOS.login -->
+  <div class="photo-layer" data-photo="login"></div>
+  <div class="login-bg-scrim"></div>
   <div class="login-card glass refract">
-    <!-- 登录页配图（校园场景）：替换图改 PHOTOS.login -->
-    <div class="relative overflow-hidden rounded-2xl" style="height:150px;">
-      <div class="photo-layer" data-photo="login"></div>
-      <div class="photo-scrim"></div>
-      <div class="absolute z-10 bottom-3 left-4 flex items-center gap-2">
-        <div class="login-logo">青科</div>
-        <div class="leading-none">
-          <div class="text-white font-bold">校园档案 · 登录</div>
-          <div class="mag-label text-[9px] mt-0.5">Campus Archive</div>
-        </div>
+    <div class="flex items-center gap-3">
+      <div class="login-logo">青科</div>
+      <div class="leading-none">
+        <div class="card-title text-xl">校园档案</div>
+        <div class="mag-label text-[10px] mt-0.5">注册登录 · Campus Archive</div>
       </div>
     </div>
     <!-- 登录 / 注册 切换 -->
@@ -188,10 +187,9 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
     <div class="mt-5 flex gap-3">
       <button id="loginBtn" class="neu-btn flex-1 rounded-xl px-5 py-2.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">登录</button>
       <button id="registerBtn" class="neu-btn flex-1 rounded-xl px-5 py-2.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));display:none;">注册</button>
-      <button id="loginGuest" class="neu-btn rounded-xl px-5 py-2.5 text-white font-semibold">游客</button>
     </div>
     <p id="loginMsg" class="text-xs mt-3" style="color:#dc2626;min-height:16px;"></p>
-    <p class="card-sub text-xs mt-2">账号密码存本地浏览器（前端占位）；接真实后端请替换 register() / doLogin()。</p>
+    <p class="card-sub text-xs mt-2">首次使用请先注册账号；账号密码存本地浏览器（前端占位），接真实后端请替换 register() / doLogin()。</p>
   </div>
 </div>
 
@@ -223,7 +221,7 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
       <button class="nav-item px-3 sm:px-4 py-1.5 text-sm text-white/80" data-nav="archive">档案</button>
     </nav>
     <div class="flex items-center gap-2">
-      <span class="hidden sm:flex items-center gap-2 text-white/80 text-xs"><span class="breath-dot"></span><span id="loginUserName">游客</span></span>
+      <span class="hidden sm:flex items-center gap-2 text-white/80 text-xs"><span class="breath-dot"></span><span id="loginUserName"></span></span>
       <button id="logoutBtn" class="neu-btn rounded-xl px-3 py-1.5 text-white text-xs font-semibold">退出</button>
     </div>
   </div>
@@ -600,7 +598,6 @@ function setAuthMode(mode){
   document.getElementById('tabLogin').classList.toggle('active', !isReg);
   document.getElementById('tabRegister').classList.toggle('active', isReg);
   document.getElementById('loginBtn').style.display = isReg ? 'none' : '';
-  document.getElementById('loginGuest').style.display = isReg ? 'none' : '';
   document.getElementById('registerBtn').style.display = isReg ? '' : 'none';
   document.getElementById('confirmLabel').style.display = isReg ? 'block' : 'none';
   document.getElementById('loginConfirm').style.display = isReg ? 'block' : 'none';
@@ -633,7 +630,6 @@ document.getElementById('loginBtn').addEventListener('click', () => {
   if (!rec || rec.hash !== hashPwd(p)) { setMsg('账号或密码错误（未注册请先注册）'); return; }
   doLogin(u);
 });
-document.getElementById('loginGuest').addEventListener('click', () => doLogin('游客'));
 document.getElementById('logoutBtn').addEventListener('click', () => {
   try { localStorage.removeItem(SESSION_KEY); } catch(e){}
   showLogin();
