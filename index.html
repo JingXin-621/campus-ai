@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>校园AI · 大学生档案与简历生成</title>
+
+<!-- Tailwind CSS（原型用 CDN，无需构建） -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+  /* ============================================================
+     全局基础：配色 / 缓动 / 玻璃拟态（干净清新的校园风）
+     ============================================================ */
+  :root {
+    --indigo: #6366f1;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --glass-bg: rgba(255, 255, 255, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.65);
+    /* ease-out 缓动 + 200~400ms 时长，全局统一 */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --t-fast: 200ms;
+    --t-base: 300ms;
+    --t-slow: 400ms;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(180deg, #e0f2fe 0%, #eef2ff 45%, #ecfdf5 100%);
+    color: #1e293b;
+    overflow-x: hidden;
+  }
+
+  /* ---- 效果1：毛玻璃半透明圆角卡片 ---- */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 8px 32px rgba(30, 64, 175, 0.08);
+  }
+
+  /* ---- 全局交互过渡：悬停/点击统一 ease-out 200~400ms ---- */
+  .tap { transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), opacity var(--t-base) var(--ease-out); }
+  .tap:hover { transform: translateY(-3px); }
+  .tap:active { transform: scale(0.96); }
+
+  /* ============================================================
+     效果8：文字逐行揭示（遮罩显露）
+     ============================================================ */
+  .reveal-line { overflow: hidden; display: block; }
+  .reveal-line > span {
+    display: inline-block; transform: translateY(110%);
+    animation: line-up 0.9s var(--ease-out) forwards;
+  }
+  .reveal-line:nth-child(1) > span { animation-delay: 0.15s; }
+  .reveal-line:nth-child(2) > span { animation-delay: 0.35s; }
+  .reveal-line:nth-child(3) > span { animation-delay: 0.55s; }
+  @keyframes line-up { to { transform: translateY(0); } }
+
+  /* ============================================================
+     效果6：交错入场（初始隐藏，进入视口后错开延时上移）
+     ============================================================ */
+  [data-reveal] {
+    opacity: 0; transform: translateY(32px);
+    transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
+    transition-delay: var(--d, 0ms);
+  }
+  [data-reveal].is-visible { opacity: 1; transform: translateY(0); }
+
+  /* ============================================================
+     效果7：无缝走马灯（作品/证书图片向左无限循环）
+     ============================================================ */
+  .marquee { overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .marquee-track { display: flex; width: max-content; animation: marquee-scroll 30s linear infinite; will-change: transform; }
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+  @keyframes marquee-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* ============================================================
+     效果3：卡片 3D 倾斜（档案/简历卡片）
+     ============================================================ */
+  [data-tilt] { transform-style: preserve-3d; will-change: transform; }
+  .card-glare {
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(420px circle at var(--gx,50%) var(--gy,50%), rgba(255,255,255,0.4), transparent 60%);
+    opacity: 0; transition: opacity var(--t-slow) var(--ease-out);
+  }
+  [data-tilt]:hover .card-glare { opacity: 1; }
+
+  /* ============================================================
+     效果5：视差滚动背景层
+     ============================================================ */
+  .parallax-bg { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; }
+  .parallax-blob { position: absolute; border-radius: 9999px; filter: blur(70px); will-change: transform; }
+
+  /* ============================================================
+     效果4：鼠标聚光灯（柔和虚化光斑）
+     ============================================================ */
+  #spotlight {
+    position: fixed; left: 0; top: 0; z-index: 40; width: 560px; height: 560px;
+    pointer-events: none; margin-left: -280px; margin-top: -280px;
+    background: radial-gradient(circle, rgba(255,255,255,0.5), rgba(147,197,253,0.18) 40%, transparent 70%);
+    mix-blend-mode: screen; opacity: 0; transition: opacity var(--t-slow) var(--ease-out);
+  }
+
+  /* ---- 导航：滚动后变实（滚动交互） ---- */
+  #navbar .nav-inner { transition: background-color var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out); }
+  #navbar.scrolled .nav-inner { background: rgba(255,255,255,0.85); box-shadow: 0 8px 30px rgba(30,64,175,0.12); }
+
+  /* ---- 点赞/收藏点击弹跳 ---- */
+  .like-btn.liked { color: #e11d48; }
+  .like-btn.liked svg { animation: pop 0.4s var(--ease-out); }
+  .star-btn.starred { color: #f59e0b; }
+  .star-btn.starred svg { animation: pop 0.4s var(--ease-out); }
+  @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.45)} 100%{transform:scale(1)} }
+
+  /* ---- 底部工具栏激活态 ---- */
+  .toolbar-btn { transition: color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out); }
+  .toolbar-btn.active { color: #6366f1; }
+  .toolbar-btn:active { transform: scale(0.9); }
+
+  /* ---- 详情弹窗：遮罩 + 内容缩放淡入，ease-out ---- */
+  #modal { transition: opacity var(--t-base) var(--ease-out); }
+  #modal .modal-panel { transition: transform var(--t-base) var(--ease-out), opacity var(--t-base) var(--ease-out); }
+  #modal.closed { opacity: 0; pointer-events: none; }
+  #modal.closed .modal-panel { transform: translateY(20px) scale(0.96); opacity: 0; }
+
+  /* ---- 中心"新建简历"按钮脉冲 ---- */
+  .create-btn::before {
+    content: ""; position: absolute; inset: 0; border-radius: 9999px;
+    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.5); animation: pulse 2.2s var(--ease-out) infinite;
+  }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(99,102,241,.5)} 70%{box-shadow:0 0 0 14px rgba(99,102,241,0)} 100%{box-shadow:0 0 0 0 rgba(99,102,241,0)} }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+    [data-reveal] { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- 效果4：鼠标聚光灯 -->
+<div id="spotlight"></div>
+
+<!-- 效果5：视差滚动背景层 -->
+<div class="parallax-bg" aria-hidden="true">
+  <div class="parallax-blob w-[420px] h-[420px] bg-sky-200/70 -top-24 -left-24" data-parallax="0.18"></div>
+  <div class="parallax-blob w-[520px] h-[520px] bg-indigo-200/60 top-1/3 -right-32" data-parallax="-0.12"></div>
+  <div class="parallax-blob w-[460px] h-[460px] bg-emerald-200/60 bottom-[-8rem] left-1/4" data-parallax="0.22"></div>
+</div>
+
+<!-- ===== 导航：玻璃顶部栏（滚动交互） ===== -->
+<header id="navbar" class="fixed top-0 inset-x-0 z-40">
+  <div class="nav-inner glass max-w-6xl mx-auto mt-4 mx-4 sm:mx-6 lg:mx-auto rounded-2xl px-5 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-400 grid place-items-center text-white font-bold text-sm">AI</div>
+      <span class="font-semibold">校园AI · 简历工坊</span>
+    </div>
+    <nav class="hidden sm:flex items-center gap-6 text-sm text-slate-600">
+      <a href="#" class="hover:text-indigo-600 transition">首页</a>
+      <a href="#modules" class="hover:text-indigo-600 transition">档案</a>
+      <a href="#templates" class="hover:text-indigo-600 transition">模板</a>
+      <a href="#works" class="hover:text-indigo-600 transition">作品</a>
+    </nav>
+    <button class="tap px-4 py-2 rounded-xl bg-indigo-500 text-white text-sm font-medium hover:bg-indigo-600 shadow-lg shadow-indigo-500/30">
+      登录占位
+    </button>
+  </div>
+</header>
+
+<!-- ===== 首屏 Hero：文字逐行揭示 ===== -->
+<section class="min-h-screen flex items-center justify-center px-6 pt-24">
+  <div class="text-center max-w-3xl">
+    <p class="glass inline-block rounded-full px-4 py-1.5 text-sm text-indigo-600 mb-6" data-reveal style="--d:0ms">
+      🎓 大学生专属 AI 原型
+    </p>
+    <!-- 效果8：主标题三行，逐行遮罩显露 -->
+    <h1 class="text-4xl sm:text-6xl font-bold leading-tight tracking-tight">
+      <span class="reveal-line"><span>大学生数字档案</span></span>
+      <span class="reveal-line"><span>一份档案，一键生成</span></span>
+      <span class="reveal-line"><span class="bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 bg-clip-text text-transparent">AI 让求职更从容</span></span>
+    </h1>
+    <p class="mt-6 text-slate-600 text-lg" data-reveal style="--d:700ms">视觉与动效演示，业务功能后续填充。</p>
+    <div class="mt-8 flex items-center justify-center gap-4" data-reveal style="--d:850ms">
+      <button class="tap px-6 py-3 rounded-2xl bg-indigo-500 text-white font-medium hover:bg-indigo-600 shadow-lg shadow-indigo-500/30">开始体验</button>
+      <button class="glass tap px-6 py-3 rounded-2xl font-medium hover:bg-white/80">了解更多</button>
+    </div>
+  </div>
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 text-slate-400 text-sm animate-bounce" data-reveal style="--d:1000ms">↓ 下滑查看</div>
+</section>
+
+<!-- ===== 档案模块：效果2 便当盒网格 ===== -->
+<section id="modules" class="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+  <div class="text-center mb-10" data-reveal>
+    <h2 class="text-3xl font-bold">档案模块</h2>
+    <p class="text-slate-500 mt-2">大小不一的卡片格，重点位置用大卡片</p>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 auto-rows-[150px]">
+
+    <!-- 重点大卡片：个人档案，占 2 列 2 行 -->
+    <div class="glass rounded-3xl p-6 lg:col-span-2 lg:row-span-2 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:0ms">
+      <div class="card-glare"></div>
+      <div class="relative">
+        <span class="text-4xl">📁</span>
+        <h3 class="text-2xl font-bold mt-3">个人档案</h3>
+        <p class="text-slate-600 mt-2">重点展示位，占位文字说明该模块将承载的核心内容。</p>
+      </div>
+      <div class="relative mt-4 grid grid-cols-3 gap-3 text-center">
+        <div class="bg-white/60 rounded-2xl py-3"><div class="font-bold text-xl">—</div><div class="text-xs text-slate-500">经历</div></div>
+        <div class="bg-white/60 rounded-2xl py-3"><div class="font-bold text-xl">—</div><div class="text-xs text-slate-500">证书</div></div>
+        <div class="bg-white/60 rounded-2xl py-3"><div class="font-bold text-xl">—</div><div class="text-xs text-slate-500">技能</div></div>
+      </div>
+    </div>
+
+    <!-- 普通档案卡片 -->
+    <div class="glass rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:100ms">
+      <div class="card-glare"></div><span class="text-3xl">📄</span>
+      <div><h3 class="font-bold mt-2">简历生成</h3><p class="text-sm text-slate-500">占位说明文字</p></div>
+    </div>
+    <div class="glass rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:200ms">
+      <div class="card-glare"></div><span class="text-3xl">🎨</span>
+      <div><h3 class="font-bold mt-2">作品集</h3><p class="text-sm text-slate-500">占位说明文字</p></div>
+    </div>
+    <div class="glass rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:300ms">
+      <div class="card-glare"></div><span class="text-3xl">🏫</span>
+      <div><h3 class="font-bold mt-2">校园经历</h3><p class="text-sm text-slate-500">占位说明文字</p></div>
+    </div>
+    <div class="glass rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:400ms">
+      <div class="card-glare"></div><span class="text-3xl">🏆</span>
+      <div><h3 class="font-bold mt-2">荣誉证书</h3><p class="text-sm text-slate-500">占位说明文字</p></div>
+    </div>
+    <!-- 横向长卡片 -->
+    <div class="glass rounded-3xl p-5 lg:col-span-2 flex items-center gap-4 overflow-hidden relative" data-tilt data-reveal style="--d:500ms">
+      <div class="card-glare"></div><span class="text-4xl">📊</span>
+      <div><h3 class="font-bold">数据统计</h3><p class="text-sm text-slate-500">用数据呈现成长轨迹，占位文字</p></div>
+    </div>
+    <div class="glass rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:600ms">
+      <div class="card-glare"></div><span class="text-3xl">🧠</span>
+      <div><h3 class="font-bold mt-2">技能标签</h3><p class="text-sm text-slate-500">占位说明文字</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 简历模板信息流（点击卡片打开详情弹窗） ===== -->
+<section id="templates" class="max-w-2xl mx-auto px-5 pb-8">
+  <h2 class="font-bold text-lg mb-4" data-reveal>简历模板</h2>
+  <div class="flex flex-col gap-5">
+
+    <!-- 模板卡片 1 -->
+    <article class="glass rounded-3xl p-5 overflow-hidden relative cursor-pointer template-card" data-tilt data-reveal style="--d:0ms" data-name="简约通用版" data-tag="应届生 · 通用">
+      <div class="card-glare"></div>
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-400 to-sky-300 grid place-items-center text-xl">📄</div>
+        <div><div class="font-semibold template-name">简约通用版</div><div class="text-xs text-slate-400">占位 · 最近更新</div></div>
+      </div>
+      <div class="mt-3 flex gap-2 text-xs text-indigo-500">
+        <span class="bg-indigo-50 rounded-full px-3 py-1">#应届生</span><span class="bg-sky-50 rounded-full px-3 py-1">#简约</span>
+      </div>
+      <div class="mt-3 h-36 rounded-2xl bg-gradient-to-br from-indigo-200 to-sky-200 grid place-items-center text-indigo-500 font-semibold template-img">📋 模板预览占位</div>
+      <!-- 互动按钮：点赞 / 收藏 / 下载（悬停 + 点击） -->
+      <div class="mt-4 flex items-center gap-6 text-slate-500 text-sm">
+        <button class="like-btn tap flex items-center gap-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+          <span class="like-count">512</span>
+        </button>
+        <button class="star-btn tap flex items-center gap-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .9-4.4 4.3 1 6.1L12 16.9 6.4 19.3l1-6.1L3 8.9l6-.9z"/></svg>
+          <span class="star-count">88</span>
+        </button>
+        <button class="tap flex items-center gap-1 hover:text-indigo-500">⬇ 下载</button>
+      </div>
+    </article>
+
+    <!-- 模板卡片 2 -->
+    <article class="glass rounded-3xl p-5 overflow-hidden relative cursor-pointer template-card" data-tilt data-reveal style="--d:120ms" data-name="设计创意版" data-tag="设计 · 创意">
+      <div class="card-glare"></div>
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-400 to-amber-300 grid place-items-center text-xl">🎨</div>
+        <div><div class="font-semibold template-name">设计创意版</div><div class="text-xs text-slate-400">占位 · 最近更新</div></div>
+      </div>
+      <div class="mt-3 flex gap-2 text-xs text-rose-500">
+        <span class="bg-rose-50 rounded-full px-3 py-1">#设计</span><span class="bg-amber-50 rounded-full px-3 py-1">#创意</span>
+      </div>
+      <div class="mt-3 h-36 rounded-2xl bg-gradient-to-br from-rose-200 to-amber-200 grid place-items-center text-rose-500 font-semibold template-img">🖌️ 模板预览占位</div>
+      <div class="mt-4 flex items-center gap-6 text-slate-500 text-sm">
+        <button class="like-btn tap flex items-center gap-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+          <span class="like-count">320</span>
+        </button>
+        <button class="star-btn tap flex items-center gap-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .9-4.4 4.3 1 6.1L12 16.9 6.4 19.3l1-6.1L3 8.9l6-.9z"/></svg>
+          <span class="star-count">56</span>
+        </button>
+        <button class="tap flex items-center gap-1 hover:text-indigo-500">⬇ 下载</button>
+      </div>
+    </article>
+
+    <!-- 模板卡片 3 -->
+    <article class="glass rounded-3xl p-5 overflow-hidden relative cursor-pointer template-card" data-tilt data-reveal style="--d:240ms" data-name="技术工程师版" data-tag="IT · 专业">
+      <div class="card-glare"></div>
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-300 grid place-items-center text-xl">💻</div>
+        <div><div class="font-semibold template-name">技术工程师版</div><div class="text-xs text-slate-400">占位 · 最近更新</div></div>
+      </div>
+      <div class="mt-3 flex gap-2 text-xs text-emerald-600">
+        <span class="bg-emerald-50 rounded-full px-3 py-1">#IT</span><span class="bg-teal-50 rounded-full px-3 py-1">#专业</span>
+      </div>
+      <div class="mt-3 h-36 rounded-2xl bg-gradient-to-br from-emerald-200 to-teal-200 grid place-items-center text-emerald-600 font-semibold template-img">🧑‍💻 模板预览占位</div>
+      <div class="mt-4 flex items-center gap-6 text-slate-500 text-sm">
+        <button class="like-btn tap flex items-center gap-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+          <span class="like-count">198</span>
+        </button>
+        <button class="star-btn tap flex items-center gap-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .9-4.4 4.3 1 6.1L12 16.9 6.4 19.3l1-6.1L3 8.9l6-.9z"/></svg>
+          <span class="star-count">41</span>
+        </button>
+        <button class="tap flex items-center gap-1 hover:text-indigo-500">⬇ 下载</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== 效果7：作品相册无缝走马灯 ===== -->
+<section id="works" class="py-20">
+  <h2 class="max-w-6xl mx-auto px-5 font-bold text-2xl mb-4 text-center" data-reveal>作品与证书</h2>
+  <div class="marquee">
+    <div class="marquee-track gap-4 pr-4">
+      <!-- 一组相册占位，复制两份实现无缝 -->
+      <div class="flex gap-4 shrink-0">
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-indigo-300 to-sky-300 grid place-items-center text-white font-semibold">🏆 荣誉证书</div>
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-sky-300 to-emerald-300 grid place-items-center text-white font-semibold">🎨 设计作品</div>
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-emerald-300 to-teal-300 grid place-items-center text-white font-semibold">📄 简历样例</div>
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-rose-300 to-amber-200 grid place-items-center text-white font-semibold">📸 校园活动</div>
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-indigo-300 to-purple-300 grid place-items-center text-white font-semibold">💻 项目截图</div>
+      </div>
+      <div class="flex gap-4 shrink-0">
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-indigo-300 to-sky-300 grid place-items-center text-white font-semibold">🏆 荣誉证书</div>
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-sky-300 to-emerald-300 grid place-items-center text-white font-semibold">🎨 设计作品</div>
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-emerald-300 to-teal-300 grid place-items-center text-white font-semibold">📄 简历样例</div>
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-rose-300 to-amber-200 grid place-items-center text-white font-semibold">📸 校园活动</div>
+        <div class="w-56 h-36 rounded-2xl bg-gradient-to-br from-indigo-300 to-purple-300 grid place-items-center text-white font-semibold">💻 项目截图</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 详情弹窗（点击模板卡片打开） ===== -->
+<div id="modal" class="closed fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+  <div id="modalMask" class="absolute inset-0 bg-black/40 backdrop-blur-sm"></div>
+  <div class="modal-panel glass relative w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-400 to-sky-300 grid place-items-center text-xl">📄</div>
+      <div><div id="modalName" class="font-semibold">模板详情</div><div class="text-xs text-slate-400" id="modalTag">标签占位</div></div>
+      <button id="modalClose" class="tap ml-auto w-9 h-9 rounded-full grid place-items-center bg-white/60 hover:bg-white/90">✕</button>
+    </div>
+    <div id="modalImg" class="mt-4 h-52 rounded-2xl bg-gradient-to-br from-indigo-200 to-sky-200 grid place-items-center text-indigo-500 font-semibold">🖼️ 详情大图占位</div>
+    <p class="mt-4 text-slate-600 text-sm">这里是模板详情占位文字，后续填充简历结构说明与更多功能。</p>
+    <div class="mt-5 flex items-center gap-6 text-slate-500 text-sm">
+      <button class="like-btn tap flex items-center gap-1">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        <span class="like-count">0</span>
+      </button>
+      <button class="star-btn tap flex items-center gap-1">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .9-4.4 4.3 1 6.1L12 16.9 6.4 19.3l1-6.1L3 8.9l6-.9z"/></svg>
+        <span class="star-count">0</span>
+      </button>
+      <button class="tap flex items-center gap-1 hover:text-indigo-500">⬇ 下载</button>
+    </div>
+  </div>
+</div>
+
+<!-- 底部工具栏垫高，避免遮挡内容 -->
+<div class="h-24"></div>
+
+<!-- ===== 底部工具栏（悬停/点击/激活态） ===== -->
+<nav class="fixed bottom-0 inset-x-0 z-40">
+  <div class="glass max-w-2xl mx-auto mb-3 mx-3 sm:mx-auto rounded-2xl px-4 py-2 flex items-center justify-around">
+    <button class="toolbar-btn active flex flex-col items-center text-xs gap-0.5 text-slate-500">🏠<span>首页</span></button>
+    <button class="toolbar-btn flex flex-col items-center text-xs gap-0.5 text-slate-500">📄<span>模板</span></button>
+    <button class="create-btn tap relative w-12 h-12 -mt-6 rounded-full bg-gradient-to-br from-indigo-500 to-sky-400 text-white text-2xl shadow-lg shadow-indigo-400/40 grid place-items-center">＋</button>
+    <button class="toolbar-btn flex flex-col items-center text-xs gap-0.5 text-slate-500">🖼️<span>作品</span></button>
+    <button class="toolbar-btn flex flex-col items-center text-xs gap-0.5 text-slate-500">👤<span>我的</span></button>
+  </div>
+</nav>
+
+<script>
+  /* ============================================================
+     效果6：交错入场（模块卡片 / 模板信息流 / 各区块）
+     ============================================================ */
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(en => {
+      if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
+
+  /* ============================================================
+     效果3：卡片 3D 倾斜（档案 / 模板卡片）
+     ============================================================ */
+  document.querySelectorAll('[data-tilt]').forEach(card => {
+    let raf = null;
+    card.addEventListener('mouseenter', () => { card.style.transition = 'none'; });
+    card.addEventListener('mousemove', (e) => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      card.style.setProperty('--gx', px * 100 + '%');
+      card.style.setProperty('--gy', py * 100 + '%');
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        card.style.transform = `perspective(900px) rotateX(${(0.5 - py) * 8}deg) rotateY(${(px - 0.5) * 8}deg) translateZ(0)`;
+      });
+    });
+    card.addEventListener('mouseleave', () => {
+      if (raf) cancelAnimationFrame(raf);
+      card.style.transition = 'transform 0.6s var(--ease-out)';
+      card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+    });
+  });
+
+  /* ============================================================
+     效果4：鼠标聚光灯（缓动跟随，移出消失）
+     ============================================================ */
+  const spotlight = document.getElementById('spotlight');
+  let tx = innerWidth / 2, ty = innerHeight / 2, cx = tx, cy = ty;
+  addEventListener('mousemove', e => { tx = e.clientX; ty = e.clientY; spotlight.style.opacity = '1'; });
+  document.addEventListener('mouseleave', () => spotlight.style.opacity = '0');
+  document.addEventListener('mouseenter', () => spotlight.style.opacity = '1');
+  (function follow() {
+    cx += (tx - cx) * 0.12; cy += (ty - cy) * 0.12;
+    spotlight.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+    requestAnimationFrame(follow);
+  })();
+
+  /* ============================================================
+     效果5：视差滚动（背景层慢于前景）
+     ============================================================ */
+  const layers = document.querySelectorAll('[data-parallax]');
+  let ticking = false;
+  function parallax() {
+    const y = scrollY;
+    layers.forEach(l => l.style.transform = `translate3d(0, ${y * parseFloat(l.dataset.parallax)}px, 0)`);
+    ticking = false;
+  }
+  addEventListener('scroll', () => { if (!ticking) { requestAnimationFrame(parallax); ticking = true; } }, { passive: true });
+  parallax();
+
+  /* ============================================================
+     导航滚动交互：滚过阈值后顶部栏变实
+     ============================================================ */
+  const navbar = document.getElementById('navbar');
+  addEventListener('scroll', () => navbar.classList.toggle('scrolled', scrollY > 40), { passive: true });
+
+  /* ============================================================
+     互动按钮：点赞 / 收藏（点击 + 弹跳 + 计数）
+     ============================================================ */
+  function bindToggle(selector, activeClass) {
+    document.querySelectorAll(selector).forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation(); // 避免触发卡片详情
+        const on = btn.classList.toggle(activeClass);
+        const countEl = btn.querySelector('.like-count, .star-count');
+        if (countEl) {
+          const n = parseInt(countEl.textContent, 10) || 0;
+          countEl.textContent = on ? n + 1 : n - 1;
+        }
+        btn.querySelector('svg').style.fill = on ? 'currentColor' : 'none';
+      });
+    });
+  }
+  bindToggle('.like-btn', 'liked');
+  bindToggle('.star-btn', 'starred');
+
+  /* ============================================================
+     详情弹窗：点击模板卡片打开，遮罩/关闭按钮/Esc 关闭
+     ============================================================ */
+  const modal = document.getElementById('modal');
+  function openModal(card) {
+    document.getElementById('modalName').textContent = card.querySelector('.template-name').textContent;
+    document.getElementById('modalTag').textContent = card.dataset.tag || '标签占位';
+    const img = card.querySelector('.template-img');
+    const modalImg = document.getElementById('modalImg');
+    modalImg.textContent = img.textContent;
+    modalImg.className = img.className.replace('h-36', 'h-52') + ' mt-4 rounded-2xl grid place-items-center font-semibold';
+    modal.classList.remove('closed');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() { modal.classList.add('closed'); document.body.style.overflow = ''; }
+  document.querySelectorAll('.template-card').forEach(c => c.addEventListener('click', () => openModal(c)));
+  document.getElementById('modalMask').addEventListener('click', closeModal);
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  /* ============================================================
+     底部工具栏：点击切换激活态
+     ============================================================ */
+  document.querySelectorAll('.toolbar-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.toolbar-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
