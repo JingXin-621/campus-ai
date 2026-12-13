@@ -351,22 +351,22 @@ body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif
           </div>
         </div>
 
-        <!-- 原效果7 · 无缝走马灯 -->
+        <!-- 原效果7 · 无缝走马灯（照片入口，无图标） -->
         <div class="marquee mt-16">
           <div class="marquee-track gap-4 pr-4">
             <div class="flex gap-4 shrink-0">
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🏆 荣誉证书</div>
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🎨 设计作品</div>
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📄 简历样例</div>
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📸 校园活动</div>
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">💻 项目截图</div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="honor"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">荣誉证书</div></div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="design"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">设计作品</div></div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="resume"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">简历样例</div></div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="campus"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">校园活动</div></div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="code"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">项目截图</div></div>
             </div>
             <div class="flex gap-4 shrink-0">
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🏆 荣誉证书</div>
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🎨 设计作品</div>
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📄 简历样例</div>
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📸 校园活动</div>
-              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">💻 项目截图</div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="honor"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">荣誉证书</div></div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="design"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">设计作品</div></div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="resume"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">简历样例</div></div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="campus"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">校园活动</div></div>
+              <div class="w-56 h-32 rounded-2xl relative overflow-hidden shrink-0"><div class="photo-layer" data-photo="code"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-3 left-4 text-white font-semibold text-sm">项目截图</div></div>
             </div>
           </div>
         </div>
@@ -881,8 +881,8 @@ function renderDock(){
     item.style.transform = `translateY(${ty}px) scale(${s})`;
   });
 }
-dock.querySelector('.dock-inner').addEventListener('mousemove', e => { dockHoverX = e.clientX; renderDock(); });
-dock.querySelector('.dock-inner').addEventListener('mouseleave', () => { dockHoverX = null; renderDock(); });
+dock.querySelector('.dock-inner').addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; dockHoverX = e.clientX; renderDock(); });
+dock.querySelector('.dock-inner').addEventListener('pointerleave', () => { dockHoverX = null; renderDock(); });
 let touchStartX = null, touchSlid = false;
 dock.querySelector('.dock-inner').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; touchSlid = false; }, { passive: true });
 dock.querySelector('.dock-inner').addEventListener('touchmove', e => {
