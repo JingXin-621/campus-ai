@@ -705,9 +705,28 @@ window.addEventListener('resize', renderWheel);
 renderWheel();
 
 /* =====================================================================
-   玻璃停靠栏：静态可点选，与顶部导航一致（无弹起/跳动动画）
+   玻璃停靠栏：鼠标悬停 / 手指划过时弹簧轻跳（灵动悦动）
+   —— 仅划过时短暂跳动，选中项不抬升、不撑开空隙，保持稳定
    点击切换由「导航 / 停靠栏 / 按钮跳转」中的 dockItems click 统一处理
    ===================================================================== */
+const dock = document.getElementById('dock');
+let dockHoverX = null;
+function renderDock(){
+  dockItems.forEach(item => {
+    let ty = 0, s = 1;
+    if (dockHoverX != null) {
+      const r = item.getBoundingClientRect();
+      const d = Math.abs(dockHoverX - (r.left + r.width/2));
+      const lift = Math.max(0, 1 - d/150);   // 靠近则抬升，衰减平滑
+      ty = -lift * 16; s = 1 + lift * 0.28;
+    }
+    item.style.transform = `translateY(${ty}px) scale(${s})`;
+  });
+}
+dock.querySelector('.dock-inner').addEventListener('mousemove', e => { dockHoverX = e.clientX; renderDock(); });
+dock.querySelector('.dock-inner').addEventListener('mouseleave', () => { dockHoverX = null; renderDock(); });
+dock.querySelector('.dock-inner').addEventListener('touchmove', e => { const t = e.touches[0]; dockHoverX = t.clientX; renderDock(); }, { passive: true });
+dock.querySelector('.dock-inner').addEventListener('touchend', () => { dockHoverX = null; renderDock(); });
 
 /* 初始渲染 */
 setTheme(THEMES.home);
