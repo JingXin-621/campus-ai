@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>校园AI · 大学生档案与简历生成</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
@@ -10,121 +10,67 @@
    全局基础 —— iOS 27 液态毛玻璃 + 新拟态 + 赛博杂志排版
    ===================================================================== */
 :root{
-  /* 由 JS 按板块/轮播动态切换的主题取色（默认·校园蓝） */
-  --accent:#4f8ff7;
-  --accent2:#7dd3fc;
-  --ink:#0f172a;
+  --accent:#4f8ff7; --accent2:#7dd3fc; --ink:#0f172a;
   --ease-out:cubic-bezier(0.16,1,0.3,1);
-  --spring:cubic-bezier(0.34,1.56,0.64,1);   /* 弹性回弹 */
+  --spring:cubic-bezier(0.34,1.56,0.64,1);
   --t-fast:200ms; --t-base:300ms; --t-slow:400ms;
 }
 html{scroll-behavior:smooth;}
-body{
-  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
-  color:var(--ink); overflow-x:hidden; margin:0;
-  background:#0b1220; /* 照片加载前的深色底 */
-}
+body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;color:var(--ink);overflow:hidden;margin:0;background:#0b1220;height:100vh;}
 
-/* ---------- 背景舞台：照片 + 取色光罩（后景柔光投射） ---------- */
+/* ---------- 背景舞台：照片 + 取色光罩 + 暗角 + 视差光斑 ---------- */
 .bg-stage{position:fixed;inset:0;z-index:-10;overflow:hidden;pointer-events:none;}
-.bg-photo{
-  position:absolute;inset:0;background-size:cover;background-position:center;
-  transition:opacity 1.2s ease; will-change:opacity;
-}
-.bg-photo.a{opacity:1;}
-.bg-photo.b{opacity:0;}
-/* 取色光罩：颜色随主题过渡，营造“照片后方透出的柔光” */
+.bg-photo{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.1);will-change:transform,opacity;transition:opacity 1.2s ease;}
+.bg-photo.a{opacity:1;} .bg-photo.b{opacity:0;}
 .bg-tint{position:absolute;inset:0;transition:background 1.2s ease;mix-blend-mode:soft-light;}
-/* 上下压暗 + 四周暗角，保证玻璃文字可读 */
-.bg-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,15,30,.55),rgba(10,15,30,.25) 30%,rgba(10,15,30,.25) 70%,rgba(10,15,30,.65)),radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(10,15,30,.5));}
-/* 取色光斑（发光色） */
+.bg-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,15,30,.55),rgba(10,15,30,.22) 30%,rgba(10,15,30,.22) 70%,rgba(10,15,30,.65)),radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(10,15,30,.5));}
 .parallax-blob{position:absolute;border-radius:9999px;filter:blur(80px);will-change:transform;mix-blend-mode:screen;}
 
-/* =====================================================================
-   液态玻璃语言（原“毛玻璃”效果保留并升级）
-   ===================================================================== */
-.liquid{
-  background:rgba(255,255,255,0.16);
-  backdrop-filter:blur(26px) saturate(180%);
-  -webkit-backdrop-filter:blur(26px) saturate(180%);
-  border:1px solid rgba(255,255,255,0.32);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.55),   /* 顶部边缘高光 */
-    inset 0 -1px 0 rgba(255,255,255,0.12),
-    inset 0 0 28px rgba(255,255,255,0.10),  /* 内发光 */
-    0 22px 55px rgba(0,0,0,0.32);           /* 厚度投影 */
-}
-/* 卡片用更实、更白的一档，保证文字对比度 */
-.glass{
-  background:rgba(255,255,255,0.34);
-  backdrop-filter:blur(22px) saturate(170%);
-  -webkit-backdrop-filter:blur(22px) saturate(170%);
-  border:1px solid rgba(255,255,255,0.42);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),inset 0 0 20px rgba(255,255,255,0.08),0 18px 45px rgba(0,0,0,0.28);
-}
-/* 折射高光条（轻微折射质感） */
+/* ---------- 液态玻璃 / 玻璃卡片 / 折射高光 ---------- */
+.liquid{background:rgba(255,255,255,0.16);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(255,255,255,0.32);box-shadow:inset 0 1px 0 rgba(255,255,255,0.55),inset 0 -1px 0 rgba(255,255,255,0.12),inset 0 0 28px rgba(255,255,255,0.10),0 22px 55px rgba(0,0,0,0.32);}
+.glass{background:rgba(255,255,255,0.34);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,0.42);box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),inset 0 0 20px rgba(255,255,255,0.08),0 18px 45px rgba(0,0,0,0.28);}
 .refract{position:relative;}
-.refract::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,0.20) 44%,rgba(255,255,255,0.05) 55%,transparent 70%);}
+.refract::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,0.20) 44%,rgba(255,255,255,0.05) 55%,transparent 70%);}
 
-/* 新拟态按钮：凸起 / 按压 */
-.neu-btn{
-  background:linear-gradient(145deg,rgba(255,255,255,0.42),rgba(255,255,255,0.16));
-  box-shadow:7px 7px 16px rgba(0,0,0,0.22),-6px -6px 14px rgba(255,255,255,0.28);
-  border:1px solid rgba(255,255,255,0.3);
-  transition:box-shadow var(--t-fast) var(--ease-out),transform var(--t-fast) var(--ease-out);
-}
-.neu-btn:active{
-  box-shadow:inset 5px 5px 12px rgba(0,0,0,0.25),inset -4px -4px 10px rgba(255,255,255,0.18);
-  transform:scale(0.96);
-}
+/* 新拟态按钮 */
+.neu-btn{background:linear-gradient(145deg,rgba(255,255,255,0.42),rgba(255,255,255,0.16));box-shadow:7px 7px 16px rgba(0,0,0,0.22),-6px -6px 14px rgba(255,255,255,0.28);border:1px solid rgba(255,255,255,0.3);transition:box-shadow var(--t-fast) var(--ease-out),transform var(--t-fast) var(--ease-out);}
+.neu-btn:active{box-shadow:inset 5px 5px 12px rgba(0,0,0,0.25),inset -4px -4px 10px rgba(255,255,255,0.18);transform:scale(0.96);}
 
-/* 赛博杂志排版：描边大字 / 编号期号 / 竖排小字 */
+/* 赛博杂志排版 */
 .mag-stroke{color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,0.75);}
 .mag-label{letter-spacing:.35em;text-transform:uppercase;font-weight:600;color:rgba(255,255,255,.6);}
 .vtext{writing-mode:vertical-rl;letter-spacing:.3em;}
 
 /* =====================================================================
-   原效果8 · 文字逐行揭示（保留）
+   原效果8 · 文字逐行揭示
    ===================================================================== */
 .reveal-line{overflow:hidden;display:block;}
 .reveal-line > span{display:inline-block;transform:translateY(110%);animation:line-up .9s var(--ease-out) forwards;}
-.reveal-line:nth-child(1) > span{animation-delay:.15s;}
-.reveal-line:nth-child(2) > span{animation-delay:.35s;}
-.reveal-line:nth-child(3) > span{animation-delay:.55s;}
+.reveal-line:nth-child(1) > span{animation-delay:.15s;} .reveal-line:nth-child(2) > span{animation-delay:.35s;} .reveal-line:nth-child(3) > span{animation-delay:.55s;}
 @keyframes line-up{to{transform:translateY(0);}}
 
 /* =====================================================================
-   原效果6 · 交错入场（本版升级为“错落浮现”：标题先、条目依次）
+   原效果6 · 交错入场（标题先、条目依次）
    ===================================================================== */
 [data-reveal]{opacity:0;transform:translateY(34px);transition:opacity .8s var(--ease-out),transform .8s var(--ease-out);transition-delay:var(--d,0ms);}
 [data-reveal].is-visible{opacity:1;transform:translateY(0);}
 
 /* =====================================================================
-   原效果3 · 卡片 3D 倾斜（保留）
+   原效果3 · 卡片 3D 倾斜
    ===================================================================== */
 [data-tilt]{transform-style:preserve-3d;will-change:transform;}
-.card-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(420px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.32),transparent 60%);
-  opacity:0;transition:opacity var(--t-slow) var(--ease-out);}
+.card-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.32),transparent 60%);opacity:0;transition:opacity var(--t-slow) var(--ease-out);}
 [data-tilt]:hover .card-glare{opacity:1;}
 
 /* =====================================================================
-   新增效果2 · 卡片追光：光标附近边缘发光，跟随鼠标，移开熄灭
+   新增效果2 · 卡片追光（边缘光跟随鼠标）
    ===================================================================== */
 .card-follow{position:relative;}
-.card-follow::before{
-  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.6px;
-  background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),var(--accent),transparent 45%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask-composite:exclude;
-  opacity:0;transition:opacity var(--t-base) var(--ease-out);pointer-events:none;
-}
+.card-follow::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.6px;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),var(--accent),transparent 45%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity var(--t-base) var(--ease-out);pointer-events:none;}
 .card-follow:hover::before{opacity:1;}
 
 /* =====================================================================
-   原效果7 · 无缝走马灯（保留）
+   原效果7 · 无缝走马灯
    ===================================================================== */
 .marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
 .marquee-track{display:flex;width:max-content;animation:marquee-scroll 30s linear infinite;will-change:transform;}
@@ -132,57 +78,46 @@ body{
 @keyframes marquee-scroll{from{transform:translateX(0);}to{transform:translateX(-50%);}}
 
 /* =====================================================================
-   原效果4 · 鼠标聚光灯（保留）
+   原效果4 · 鼠标聚光灯
    ===================================================================== */
-#spotlight{position:fixed;left:0;top:0;z-index:40;width:560px;height:560px;pointer-events:none;margin-left:-280px;margin-top:-280px;
-  background:radial-gradient(circle,rgba(255,255,255,.4),rgba(147,197,253,.16) 40%,transparent 70%);mix-blend-mode:screen;opacity:0;transition:opacity var(--t-slow) var(--ease-out);}
+#spotlight{position:fixed;left:0;top:0;z-index:40;width:560px;height:560px;pointer-events:none;margin-left:-280px;margin-top:-280px;background:radial-gradient(circle,rgba(255,255,255,.4),rgba(147,197,253,.16) 40%,transparent 70%);mix-blend-mode:screen;opacity:0;transition:opacity var(--t-slow) var(--ease-out);}
 
 /* =====================================================================
-   新增效果1 · 流体高亮：菜单底色水滴式滑动 + 拖尾
+   新增效果1 · 流体高亮
    ===================================================================== */
 .nav-wrap{position:relative;}
-.nav-indicator,.nav-indicator-glow{position:absolute;top:50%;left:0;height:70%;border-radius:9999px;pointer-events:none;
-  transform:translateY(-50%) translateX(0) scaleX(1);}
-.nav-indicator{background:linear-gradient(120deg,var(--accent),var(--accent2));box-shadow:0 6px 20px -4px var(--accent);
-  transition:left .5s var(--spring),width .5s var(--spring);z-index:0;}
-.nav-indicator-glow{filter:blur(14px);opacity:.5;background:var(--accent);
-  transition:left .65s var(--spring),width .65s var(--spring);z-index:-1;}
-/* 切换瞬间的水滴拉伸拖尾 */
+.nav-indicator,.nav-indicator-glow{position:absolute;top:50%;left:0;height:70%;border-radius:9999px;pointer-events:none;transform:translateY(-50%) translateX(0) scaleX(1);}
+.nav-indicator{background:linear-gradient(120deg,var(--accent),var(--accent2));box-shadow:0 6px 20px -4px var(--accent);transition:left .5s var(--spring),width .5s var(--spring);z-index:0;}
+.nav-indicator-glow{filter:blur(14px);opacity:.5;background:var(--accent);transition:left .65s var(--spring),width .65s var(--spring);z-index:-1;}
 .nav-indicator.dropping{animation:droplet .55s var(--ease-out);}
 @keyframes droplet{0%{transform:translateY(-50%) scaleX(.82) scaleY(1.25);}60%{transform:translateY(-50%) scaleX(1.14) scaleY(.88);}100%{transform:translateY(-50%) scaleX(1) scaleY(1);}}
-/* 菜单项光影跃动 */
 .nav-item{position:relative;transition:transform var(--t-fast) var(--spring),color var(--t-fast) var(--ease-out);z-index:1;}
 .nav-item:hover{transform:translateY(-2px);}
 .nav-item.active{color:#fff;}
-.nav-item::after{content:"";position:absolute;left:0;bottom:6px;width:100%;height:1.5px;border-radius:2px;
-  background:linear-gradient(90deg,transparent,var(--accent2),transparent);background-size:200% 100%;
-  opacity:0;transition:opacity var(--t-fast) var(--ease-out);}
+.nav-item::after{content:"";position:absolute;left:0;bottom:6px;width:100%;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--accent2),transparent);background-size:200% 100%;opacity:0;transition:opacity var(--t-fast) var(--ease-out);}
 .nav-item.active::after{opacity:1;animation:shimmer 2.4s linear infinite;}
 @keyframes shimmer{from{background-position:200% 0;}to{background-position:-200% 0;}}
-/* 状态指示呼吸点 */
-.breath-dot{width:8px;height:8px;border-radius:9999px;background:var(--accent2);box-shadow:0 0 0 0 var(--accent2);animation:breathe 2s var(--ease-out) infinite;}
+.breath-dot{width:8px;height:8px;border-radius:9999px;background:var(--accent2);animation:breathe 2s var(--ease-out) infinite;}
 @keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0);}50%{box-shadow:0 0 0 6px rgba(255,255,255,.25);}}
 
 /* =====================================================================
-   新增效果5 · 磁吸按钮：靠近吸附，点按收缩松手回弹
+   新增效果5 · 磁吸按钮
    ===================================================================== */
 [data-magnet]{will-change:transform;transition:transform .18s var(--ease-out);}
 
 /* =====================================================================
-   新增效果4 · 原位展开：以点击点为变换中心展开/收回
+   新增效果4 · 原位展开
    ===================================================================== */
-#expand{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;
-  opacity:0;pointer-events:none;transition:opacity var(--t-base) var(--ease-out);}
+#expand{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;pointer-events:none;transition:opacity var(--t-base) var(--ease-out);}
 #expand .panel{width:min(520px,100%);transform:scale(.3);opacity:0;transition:transform .5s var(--spring),opacity .3s var(--ease-out);}
 #expand.open{opacity:1;pointer-events:auto;}
 #expand.open .panel{transform:scale(1);opacity:1;}
 
 /* =====================================================================
-   新增效果6 · 一键总览：堆叠卡片摊开 / 全屏查看
+   新增效果6 · 一键总览
    ===================================================================== */
-.stack{position:relative;height:340px;}
+.stack{position:relative;height:320px;}
 .stack-card{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .6s var(--spring),opacity .4s var(--ease-out);}
-/* 摊开后每张卡片错开扇形 */
 .stack.spread .stack-card:nth-child(1){transform:translate(-52%,-6%) rotate(-7deg);}
 .stack.spread .stack-card:nth-child(2){transform:translate(-18%,2%) rotate(-2deg);}
 .stack.spread .stack-card:nth-child(3){transform:translate(18%,2%) rotate(2deg);}
@@ -196,24 +131,40 @@ body{
 #lightbox.open{opacity:1;pointer-events:auto;}
 
 /* =====================================================================
-   新增效果7 · 透视轮：唱片式轮播 + 背景配色同步
+   新增效果7 · 透视轮
    ===================================================================== */
 .wheel{position:relative;height:380px;perspective:1400px;}
-.wheel-item{position:absolute;left:50%;top:50%;width:min(300px,72vw);height:220px;margin:-110px 0 0 -150px;
-  transform-style:preserve-3d;transition:transform .7s var(--ease-out),opacity .5s var(--ease-out),filter .7s var(--ease-out);}
+.wheel-item{position:absolute;left:50%;top:50%;width:min(300px,72vw);height:220px;margin:-110px 0 0 -150px;transform-style:preserve-3d;transition:transform .7s var(--ease-out),opacity .5s var(--ease-out),filter .7s var(--ease-out);}
 .wheel-item.active{filter:none;}
-.wheel-item:not(.active){filter:brightness(.72) saturate(.9);}
+.wheel-item:not(.active){filter:brightness(.7) saturate(.9);}
 
 /* =====================================================================
-   新增效果8 · 玻璃停靠栏：悬停按键抬起放大（macOS 式）
+   新增效果8 · 玻璃停靠栏
    ===================================================================== */
 #dock{position:fixed;bottom:0;inset-inline:0;z-index:50;padding:0 10px 12px;pointer-events:none;}
-#dock .dock-inner{pointer-events:auto;display:flex;align-items:flex-end;gap:10px;margin:0 auto;width:max-content;
-  padding:10px 16px;border-radius:26px;}
-.dock-item{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;
-  transition:transform .22s var(--spring),box-shadow .22s var(--ease-out);transform-origin:50% 100%;will-change:transform;}
+#dock .dock-inner{pointer-events:auto;display:flex;align-items:flex-end;gap:10px;margin:0 auto;width:max-content;padding:10px 16px;border-radius:26px;}
+.dock-item{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;transition:transform .22s var(--spring),box-shadow .22s var(--ease-out);transform-origin:50% 100%;will-change:transform;}
+.dock-item.active{box-shadow:0 0 0 2px var(--accent),0 10px 24px -6px var(--accent);}
 
-/* 通用文字对比增强 */
+/* =====================================================================
+   横向分页结构（新增）：外层横向 scroll-snap + 内层纵向滚动
+   ===================================================================== */
+.viewport{position:fixed;inset:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;}
+.pages{display:flex;height:100%;width:max-content;}
+.page{flex:0 0 100vw;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;}
+.page-inner{min-height:100%;will-change:transform,opacity;padding-top:92px;padding-bottom:140px;}
+
+/* =====================================================================
+   模块前置照片（替换原来的小图标）
+   ===================================================================== */
+.photo-layer{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .6s var(--ease-out);}
+.photo-thumb{background-size:cover;background-position:center;}
+.photo-card:hover .photo-layer{transform:scale(1.06);}
+.photo-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,15,30,.02) 30%,rgba(10,15,30,.74) 100%);}
+.photo-title{color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.55);}
+.photo-sub{color:rgba(255,255,255,.86);text-shadow:0 1px 2px rgba(0,0,0,.5);}
+
+/* 文字对比增强（普通玻璃卡） */
 .card-title{color:#0f172a;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.35);}
 .card-sub{color:#334155;text-shadow:0 1px 0 rgba(255,255,255,.25);}
 
@@ -229,7 +180,7 @@ body{
 <!-- 效果4 · 聚光灯 -->
 <div id="spotlight"></div>
 
-<!-- 背景舞台：照片 + 取色光罩 + 暗角 + 视差光斑 -->
+<!-- 背景舞台 -->
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-photo a" style="background-image:linear-gradient(160deg,#3a5f9e,#7fb2e5);"></div>
   <div class="bg-photo b"></div>
@@ -240,17 +191,13 @@ body{
   <div class="parallax-blob w-[460px] h-[460px] bg-emerald-300/35 bottom-[-8rem] left-1/4" data-parallax="0.20"></div>
 </div>
 
-<!-- ===== 顶部导航：流体高亮 + 光影跃动 ===== -->
+<!-- ===== 顶部导航：流体高亮 ===== -->
 <header class="fixed top-0 inset-x-0 z-40 px-3 sm:px-6 pt-3">
   <div class="liquid refract max-w-6xl mx-auto rounded-2xl px-4 py-2.5 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <div class="w-8 h-8 rounded-xl grid place-items-center text-white font-bold text-sm" style="background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 14px -2px var(--accent);">AI</div>
-      <div class="leading-none">
-        <div class="text-white font-semibold tracking-wide">校园档案</div>
-        <div class="mag-label text-[9px] mt-0.5">Resume Atelier</div>
-      </div>
+      <div class="leading-none"><div class="text-white font-semibold tracking-wide">校园档案</div><div class="mag-label text-[9px] mt-0.5">Resume Atelier</div></div>
     </div>
-
     <nav class="nav-wrap flex items-center gap-1 sm:gap-2">
       <div class="nav-indicator-glow" id="navGlow"></div>
       <div class="nav-indicator" id="navInd"></div>
@@ -259,187 +206,175 @@ body{
       <button class="nav-item px-3 sm:px-4 py-1.5 text-sm text-white/80" data-nav="template">模板</button>
       <button class="nav-item px-3 sm:px-4 py-1.5 text-sm text-white/80" data-nav="works">作品</button>
     </nav>
-
-    <div class="hidden sm:flex items-center gap-2 text-white/80 text-xs">
-      <span class="breath-dot"></span><span>AI 原型在线</span>
-    </div>
+    <div class="hidden sm:flex items-center gap-2 text-white/80 text-xs"><span class="breath-dot"></span><span>AI 原型在线</span></div>
   </div>
 </header>
 
-<main class="relative">
+<!-- ===== 横向分页容器 ===== -->
+<div class="viewport" id="viewport">
+  <div class="pages" id="pages">
 
-  <!-- ===== 首页 Hero（校园主题） ===== -->
-  <section id="home" data-section data-theme="home" class="min-h-screen flex items-center justify-center px-6 pt-28 pb-20">
-    <div class="max-w-4xl w-full grid lg:grid-cols-12 gap-8 items-center">
-      <div class="lg:col-span-8">
-        <div class="flex items-center gap-3 mb-6" data-reveal>
-          <span class="mag-label text-xs">NO.01 / 2026</span>
-          <span class="h-px w-12 bg-white/40"></span>
-          <span class="mag-label text-xs">大学生数字档案</span>
-        </div>
-        <!-- 原效果8 · 文字逐行揭示 -->
-        <h1 class="text-5xl sm:text-7xl font-black leading-[1.02] tracking-tight text-white">
-          <span class="reveal-line"><span>一份档案</span></span>
-          <span class="reveal-line"><span>一键生成</span></span>
-          <span class="reveal-line"><span class="mag-stroke">AI RESUME</span></span>
-        </h1>
-        <p class="mt-6 text-white/70 text-lg max-w-md" data-reveal style="--d:700ms">视觉与交互原型，业务功能后续填充。</p>
-        <div class="mt-8 flex flex-wrap items-center gap-4" data-reveal style="--d:850ms">
-          <button data-magnet class="neu-btn rounded-2xl px-7 py-3.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">开始体验</button>
-          <button data-magnet class="neu-btn rounded-2xl px-7 py-3.5 text-white font-semibold">查看模板</button>
-        </div>
-      </div>
-      <div class="lg:col-span-4 hidden lg:block">
-        <div class="glass refract rounded-3xl p-5" data-tilt>
-          <div class="card-glare"></div>
-          <div class="mag-label text-xs">STAT</div>
-          <div class="card-title text-4xl mt-3">—</div>
-          <div class="card-sub text-sm">经历 · 证书 · 技能</div>
-          <div class="h-px bg-black/10 my-4"></div>
-          <div class="card-sub text-sm">成长轨迹占位</div>
+    <!-- 页1 · 首页 -->
+    <section class="page" data-theme="home">
+      <div class="page-inner">
+        <div class="min-h-[64vh] flex items-center justify-center px-6">
+          <div class="max-w-4xl w-full grid lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-8">
+              <div class="flex items-center gap-3 mb-6" data-reveal><span class="mag-label text-xs">NO.01 / 2026</span><span class="h-px w-12 bg-white/40"></span><span class="mag-label text-xs">大学生数字档案</span></div>
+              <h1 class="text-5xl sm:text-7xl font-black leading-[1.02] tracking-tight text-white">
+                <span class="reveal-line"><span>一份档案</span></span>
+                <span class="reveal-line"><span>一键生成</span></span>
+                <span class="reveal-line"><span class="mag-stroke">AI RESUME</span></span>
+              </h1>
+              <p class="mt-6 text-white/70 text-lg max-w-md" data-reveal style="--d:700ms">视觉与交互原型，业务功能后续填充。</p>
+              <div class="mt-8 flex flex-wrap items-center gap-4" data-reveal style="--d:850ms">
+                <button data-magnet class="neu-btn rounded-2xl px-7 py-3.5 text-white font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">开始体验</button>
+                <button data-magnet class="neu-btn rounded-2xl px-7 py-3.5 text-white font-semibold" data-goto="template">查看模板</button>
+              </div>
+            </div>
+            <div class="lg:col-span-4 hidden lg:block">
+              <div class="glass refract rounded-3xl p-5" data-tilt><div class="card-glare"></div><div class="mag-label text-xs">STAT</div><div class="card-title text-4xl mt-3">—</div><div class="card-sub text-sm">经历 · 证书 · 技能</div><div class="h-px bg-black/10 my-4"></div><div class="card-sub text-sm">成长轨迹占位</div></div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ===== 档案（图书馆主题）：便当盒网格 ===== -->
-  <section id="archive" data-section data-theme="archive" class="max-w-6xl mx-auto px-4 sm:px-6 py-24">
-    <div class="flex items-end justify-between mb-10">
-      <div>
-        <p class="mag-label text-xs" data-reveal>MODULE / 档案</p>
-        <h2 class="text-3xl sm:text-5xl font-black text-white mt-2" data-reveal style="--d:80ms">档案模块</h2>
-      </div>
-      <span class="vtext mag-label text-xs hidden sm:block" data-reveal style="--d:160ms">BENTO GRID</span>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 auto-rows-[150px]">
-      <div class="glass card-follow rounded-3xl p-6 lg:col-span-2 lg:row-span-2 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:0ms">
-        <div class="card-glare"></div>
-        <div class="relative"><span class="text-4xl">📁</span><h3 class="card-title text-2xl mt-3">个人档案</h3><p class="card-sub mt-2">重点展示位，占位文字说明核心内容。</p></div>
-        <div class="relative mt-4 grid grid-cols-3 gap-3 text-center">
-          <div class="bg-white/55 rounded-2xl py-3"><div class="card-title text-xl">—</div><div class="card-sub text-xs">经历</div></div>
-          <div class="bg-white/55 rounded-2xl py-3"><div class="card-title text-xl">—</div><div class="card-sub text-xs">证书</div></div>
-          <div class="bg-white/55 rounded-2xl py-3"><div class="card-title text-xl">—</div><div class="card-sub text-xs">技能</div></div>
+    <!-- 页2 · 档案（模块照片入口 + 成就总览） -->
+    <section class="page" data-theme="archive">
+      <div class="page-inner">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+          <div class="flex items-end justify-between mb-10">
+            <div><p class="mag-label text-xs" data-reveal>MODULE / 档案</p><h2 class="text-3xl sm:text-5xl font-black text-white mt-2" data-reveal style="--d:80ms">档案模块</h2></div>
+            <span class="vtext mag-label text-xs hidden sm:block" data-reveal style="--d:160ms">PHOTO GRID</span>
+          </div>
+
+          <!-- 便当盒：每个模块前置真实照片 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 auto-rows-[150px]">
+            <!-- 个人信息（证件照风格） -->
+            <div class="glass card-follow photo-card rounded-3xl lg:col-span-2 lg:row-span-2 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:0ms">
+              <div class="photo-layer" data-photo="portrait"></div><div class="photo-scrim"></div><div class="card-glare"></div>
+              <div class="relative z-10"><h3 class="photo-title text-2xl">个人信息</h3><p class="photo-sub mt-2">证件照风格 · 占位说明</p></div>
+              <div class="relative z-10 mt-4 grid grid-cols-3 gap-3 text-center">
+                <div class="bg-white/70 rounded-2xl py-3"><div class="card-title text-xl">—</div><div class="card-sub text-xs">经历</div></div>
+                <div class="bg-white/70 rounded-2xl py-3"><div class="card-title text-xl">—</div><div class="card-sub text-xs">证书</div></div>
+                <div class="bg-white/70 rounded-2xl py-3"><div class="card-title text-xl">—</div><div class="card-sub text-xs">技能</div></div>
+              </div>
+            </div>
+            <!-- 简历生成（简历纸张+桌面） -->
+            <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:100ms"><div class="photo-layer" data-photo="resume"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">简历生成</h3><p class="photo-sub text-sm">占位文字</p></div></div>
+            <!-- 作品集（设计作品展示） -->
+            <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:200ms"><div class="photo-layer" data-photo="portfolio"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">作品集</h3><p class="photo-sub text-sm">占位文字</p></div></div>
+            <!-- 校园经历（校园/图书馆） -->
+            <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:300ms"><div class="photo-layer" data-photo="campus"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">校园经历</h3><p class="photo-sub text-sm">占位文字</p></div></div>
+            <!-- 荣誉证书 -->
+            <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:400ms"><div class="photo-layer" data-photo="honor"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">荣誉证书</h3><p class="photo-sub text-sm">占位文字</p></div></div>
+            <!-- 数据统计（数据面板） -->
+            <div class="glass card-follow photo-card rounded-3xl p-5 lg:col-span-2 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:500ms"><div class="photo-layer" data-photo="data"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">数据统计</h3><p class="photo-sub text-sm">成长轨迹数据占位</p></div></div>
+            <!-- 技能标签（工具/笔记） -->
+            <div class="glass card-follow photo-card rounded-3xl p-5 flex flex-col justify-end overflow-hidden relative" data-tilt data-reveal style="--d:600ms"><div class="photo-layer" data-photo="skills"></div><div class="photo-scrim"></div><div class="card-glare"></div><div class="relative z-10"><h3 class="photo-title">技能标签</h3><p class="photo-sub text-sm">占位文字</p></div></div>
+          </div>
+
+          <!-- 成就总览（一键总览） -->
+          <div class="mt-24">
+            <div class="flex items-center justify-between mb-8">
+              <div><p class="mag-label text-xs" data-reveal>OVERVIEW / 总览</p><h2 class="text-2xl sm:text-4xl font-black text-white mt-2" data-reveal style="--d:80ms">成就总览</h2></div>
+              <button id="spreadBtn" data-magnet class="neu-btn rounded-2xl px-5 py-2.5 text-white font-semibold text-sm">一键总览</button>
+            </div>
+            <div class="stack" id="stack">
+              <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="🏆" data-reveal><div class="text-4xl">🏆</div><div class="card-title text-xl mt-3">国家奖学金</div><div class="card-sub text-sm">占位荣誉</div></div>
+              <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="🥇" data-reveal style="--d:100ms"><div class="text-4xl">🥇</div><div class="card-title text-xl mt-3">数学建模一等奖</div><div class="card-sub text-sm">占位荣誉</div></div>
+              <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="📜" data-reveal style="--d:200ms"><div class="text-4xl">📜</div><div class="card-title text-xl mt-3">优秀毕业生</div><div class="card-sub text-sm">占位荣誉</div></div>
+              <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="💻" data-reveal style="--d:300ms"><div class="text-4xl">💻</div><div class="card-title text-xl mt-3">大创项目结项</div><div class="card-sub text-sm">占位成就</div></div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="glass card-follow rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:100ms"><div class="card-glare"></div><span class="text-3xl">📄</span><div><h3 class="card-title mt-2">简历生成</h3><p class="card-sub text-sm">占位文字</p></div></div>
-      <div class="glass card-follow rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:200ms"><div class="card-glare"></div><span class="text-3xl">🎨</span><div><h3 class="card-title mt-2">作品集</h3><p class="card-sub text-sm">占位文字</p></div></div>
-      <div class="glass card-follow rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:300ms"><div class="card-glare"></div><span class="text-3xl">🏫</span><div><h3 class="card-title mt-2">校园经历</h3><p class="card-sub text-sm">占位文字</p></div></div>
-      <div class="glass card-follow rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:400ms"><div class="card-glare"></div><span class="text-3xl">🏆</span><div><h3 class="card-title mt-2">荣誉证书</h3><p class="card-sub text-sm">占位文字</p></div></div>
-      <div class="glass card-follow rounded-3xl p-5 lg:col-span-2 flex items-center gap-4 overflow-hidden relative" data-tilt data-reveal style="--d:500ms"><div class="card-glare"></div><span class="text-4xl">📊</span><div><h3 class="card-title">数据统计</h3><p class="card-sub text-sm">成长轨迹数据占位</p></div></div>
-      <div class="glass card-follow rounded-3xl p-5 flex flex-col justify-between overflow-hidden relative" data-tilt data-reveal style="--d:600ms"><div class="card-glare"></div><span class="text-3xl">🧠</span><div><h3 class="card-title mt-2">技能标签</h3><p class="card-sub text-sm">占位文字</p></div></div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ===== 模板（工位主题）：原位展开 ===== -->
-  <section id="template" data-section data-theme="template" class="max-w-2xl mx-auto px-5 py-24">
-    <p class="mag-label text-xs" data-reveal>TEMPLATE / 模板</p>
-    <h2 class="text-3xl sm:text-5xl font-black text-white mt-2 mb-8" data-reveal style="--d:80ms">简历模板</h2>
-    <div class="flex flex-col gap-5">
-      <article class="glass card-follow refract rounded-3xl p-5 cursor-pointer relative overflow-hidden expand-trigger" data-tilt data-reveal style="--d:0ms" data-name="简约通用版" data-tag="应届生 · 通用" data-img="from-indigo-300 to-sky-300">
-        <div class="card-glare"></div>
-        <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-400 to-sky-300 grid place-items-center text-xl">📄</div><div><div class="card-title">简约通用版</div><div class="card-sub text-xs">占位 · 最近更新</div></div></div>
-        <div class="mt-3 flex gap-2 text-xs text-white"><span class="bg-black/20 rounded-full px-3 py-1">#应届生</span><span class="bg-black/20 rounded-full px-3 py-1">#简约</span></div>
-        <div class="mt-3 h-36 rounded-2xl bg-gradient-to-br from-indigo-300 to-sky-300 grid place-items-center text-white font-semibold">📋 预览占位</div>
-      </article>
-      <article class="glass card-follow refract rounded-3xl p-5 cursor-pointer relative overflow-hidden expand-trigger" data-tilt data-reveal style="--d:120ms" data-name="设计创意版" data-tag="设计 · 创意" data-img="from-rose-300 to-amber-200">
-        <div class="card-glare"></div>
-        <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-400 to-amber-300 grid place-items-center text-xl">🎨</div><div><div class="card-title">设计创意版</div><div class="card-sub text-xs">占位 · 最近更新</div></div></div>
-        <div class="mt-3 flex gap-2 text-xs text-white"><span class="bg-black/20 rounded-full px-3 py-1">#设计</span><span class="bg-black/20 rounded-full px-3 py-1">#创意</span></div>
-        <div class="mt-3 h-36 rounded-2xl bg-gradient-to-br from-rose-300 to-amber-200 grid place-items-center text-white font-semibold">🖌️ 预览占位</div>
-      </article>
-      <article class="glass card-follow refract rounded-3xl p-5 cursor-pointer relative overflow-hidden expand-trigger" data-tilt data-reveal style="--d:240ms" data-name="技术工程师版" data-tag="IT · 专业" data-img="from-emerald-300 to-teal-200">
-        <div class="card-glare"></div>
-        <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-300 grid place-items-center text-xl">💻</div><div><div class="card-title">技术工程师版</div><div class="card-sub text-xs">占位 · 最近更新</div></div></div>
-        <div class="mt-3 flex gap-2 text-xs text-white"><span class="bg-black/20 rounded-full px-3 py-1">#IT</span><span class="bg-black/20 rounded-full px-3 py-1">#专业</span></div>
-        <div class="mt-3 h-36 rounded-2xl bg-gradient-to-br from-emerald-300 to-teal-200 grid place-items-center text-white font-semibold">🧑‍💻 预览占位</div>
-      </article>
-    </div>
-  </section>
-
-  <!-- ===== 一键总览：堆叠卡片摊开 ===== -->
-  <section id="overview" data-section data-theme="archive" class="max-w-4xl mx-auto px-5 py-24">
-    <div class="flex items-center justify-between mb-8">
-      <div>
-        <p class="mag-label text-xs" data-reveal>OVERVIEW / 总览</p>
-        <h2 class="text-3xl sm:text-5xl font-black text-white mt-2" data-reveal style="--d:80ms">成就总览</h2>
-      </div>
-      <button id="spreadBtn" data-magnet class="neu-btn rounded-2xl px-5 py-2.5 text-white font-semibold text-sm">一键总览</button>
-    </div>
-    <div class="stack" id="stack">
-      <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="🏆" data-reveal><div class="text-4xl">🏆</div><div class="card-title text-xl mt-3">国家奖学金</div><div class="card-sub text-sm">占位荣誉</div></div>
-      <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="🥇" data-reveal style="--d:100ms"><div class="text-4xl">🥇</div><div class="card-title text-xl mt-3">数学建模一等奖</div><div class="card-sub text-sm">占位荣誉</div></div>
-      <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="📜" data-reveal style="--d:200ms"><div class="text-4xl">📜</div><div class="card-title text-xl mt-3">优秀毕业生</div><div class="card-sub text-sm">占位荣誉</div></div>
-      <div class="stack-card glass card-follow rounded-3xl p-6" data-overview="💻" data-reveal style="--d:300ms"><div class="text-4xl">💻</div><div class="card-title text-xl mt-3">大创项目结项</div><div class="card-sub text-sm">占位成就</div></div>
-    </div>
-  </section>
-
-  <!-- ===== 作品（代码主题）：透视轮 + 走马灯 ===== -->
-  <section id="works" data-section data-theme="works" class="py-24">
-    <div class="max-w-6xl mx-auto px-5">
-      <div class="flex items-end justify-between mb-10">
-        <div>
-          <p class="mag-label text-xs" data-reveal>WORKS / 作品</p>
-          <h2 class="text-3xl sm:text-5xl font-black text-white mt-2" data-reveal style="--d:80ms">作品集</h2>
-        </div>
-        <span class="vtext mag-label text-xs hidden sm:block" data-reveal style="--d:160ms">PERSPECTIVE WHEEL</span>
-      </div>
-      <div class="wheel" id="wheel">
-        <div class="wheel-item glass card-follow rounded-3xl p-6" data-wheel="campus"><div class="text-4xl">🏫</div><div class="card-title text-xl mt-3">校园项目</div><div class="card-sub text-sm">占位作品</div></div>
-        <div class="wheel-item glass card-follow rounded-3xl p-6" data-wheel="design"><div class="text-4xl">🎨</div><div class="card-title text-xl mt-3">设计作品</div><div class="card-sub text-sm">占位作品</div></div>
-        <div class="wheel-item glass card-follow rounded-3xl p-6" data-wheel="code"><div class="text-4xl">💻</div><div class="card-title text-xl mt-3">代码工程</div><div class="card-sub text-sm">占位作品</div></div>
-        <div class="wheel-item glass card-follow rounded-3xl p-6" data-wheel="photo"><div class="text-4xl">📸</div><div class="card-title text-xl mt-3">摄影记录</div><div class="card-sub text-sm">占位作品</div></div>
-        <div class="wheel-item glass card-follow rounded-3xl p-6" data-wheel="paper"><div class="text-4xl">📝</div><div class="card-title text-xl mt-3">论文成果</div><div class="card-sub text-sm">占位作品</div></div>
-      </div>
-      <div class="flex justify-center gap-4 mt-8">
-        <button id="wheelPrev" data-magnet class="neu-btn rounded-full w-12 h-12 text-white text-xl">‹</button>
-        <button id="wheelNext" data-magnet class="neu-btn rounded-full w-12 h-12 text-white text-xl">›</button>
-      </div>
-    </div>
-
-    <!-- 原效果7 · 无缝走马灯（证书条带） -->
-    <div class="marquee mt-16">
-      <div class="marquee-track gap-4 pr-4">
-        <div class="flex gap-4 shrink-0">
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🏆 荣誉证书</div>
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🎨 设计作品</div>
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📄 简历样例</div>
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📸 校园活动</div>
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">💻 项目截图</div>
-        </div>
-        <div class="flex gap-4 shrink-0">
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🏆 荣誉证书</div>
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🎨 设计作品</div>
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📄 简历样例</div>
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📸 校园活动</div>
-          <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">💻 项目截图</div>
+    <!-- 页3 · 模板（简历模板照片 + 原位展开） -->
+    <section class="page" data-theme="template">
+      <div class="page-inner">
+        <div class="max-w-2xl mx-auto px-5">
+          <p class="mag-label text-xs" data-reveal>TEMPLATE / 模板</p>
+          <h2 class="text-3xl sm:text-5xl font-black text-white mt-2 mb-8" data-reveal style="--d:80ms">简历模板</h2>
+          <div class="flex flex-col gap-5">
+            <article class="glass card-follow refract rounded-3xl p-5 cursor-pointer relative overflow-hidden expand-trigger" data-tilt data-reveal style="--d:0ms" data-name="简约通用版" data-tag="应届生 · 通用" data-photo="resume">
+              <div class="card-glare"></div>
+              <div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl photo-thumb shrink-0" data-photo="resume"></div><div><div class="card-title">简约通用版</div><div class="card-sub text-xs">占位 · 最近更新</div></div></div>
+              <div class="mt-3 flex gap-2 text-xs text-white"><span class="bg-black/20 rounded-full px-3 py-1">#应届生</span><span class="bg-black/20 rounded-full px-3 py-1">#简约</span></div>
+              <div class="mt-3 h-40 rounded-2xl photo-thumb" data-photo="resume"></div>
+            </article>
+            <article class="glass card-follow refract rounded-3xl p-5 cursor-pointer relative overflow-hidden expand-trigger" data-tilt data-reveal style="--d:120ms" data-name="设计创意版" data-tag="设计 · 创意" data-photo="design">
+              <div class="card-glare"></div>
+              <div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl photo-thumb shrink-0" data-photo="design"></div><div><div class="card-title">设计创意版</div><div class="card-sub text-xs">占位 · 最近更新</div></div></div>
+              <div class="mt-3 flex gap-2 text-xs text-white"><span class="bg-black/20 rounded-full px-3 py-1">#设计</span><span class="bg-black/20 rounded-full px-3 py-1">#创意</span></div>
+              <div class="mt-3 h-40 rounded-2xl photo-thumb" data-photo="design"></div>
+            </article>
+            <article class="glass card-follow refract rounded-3xl p-5 cursor-pointer relative overflow-hidden expand-trigger" data-tilt data-reveal style="--d:240ms" data-name="技术工程师版" data-tag="IT · 专业" data-photo="code">
+              <div class="card-glare"></div>
+              <div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl photo-thumb shrink-0" data-photo="code"></div><div><div class="card-title">技术工程师版</div><div class="card-sub text-xs">占位 · 最近更新</div></div></div>
+              <div class="mt-3 flex gap-2 text-xs text-white"><span class="bg-black/20 rounded-full px-3 py-1">#IT</span><span class="bg-black/20 rounded-full px-3 py-1">#专业</span></div>
+              <div class="mt-3 h-40 rounded-2xl photo-thumb" data-photo="code"></div>
+            </article>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ===== 毕业（毕业主题）：数据占位 ===== -->
-  <section id="grad" data-section data-theme="grad" class="max-w-6xl mx-auto px-5 py-24">
-    <p class="mag-label text-xs" data-reveal>FUTURE / 去向</p>
-    <h2 class="text-3xl sm:text-5xl font-black text-white mt-2 mb-10" data-reveal style="--d:80ms">毕业去向</h2>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
-      <div class="glass card-follow rounded-3xl p-6 text-center" data-tilt data-reveal><div class="card-glare"></div><div class="card-title text-4xl">—</div><div class="card-sub text-sm mt-2">升学深造</div></div>
-      <div class="glass card-follow rounded-3xl p-6 text-center" data-tilt data-reveal style="--d:100ms"><div class="card-glare"></div><div class="card-title text-4xl">—</div><div class="card-sub text-sm mt-2">名企就业</div></div>
-      <div class="glass card-follow rounded-3xl p-6 text-center" data-tilt data-reveal style="--d:200ms"><div class="card-glare"></div><div class="card-title text-4xl">—</div><div class="card-sub text-sm mt-2">创新创业</div></div>
-      <div class="glass card-follow rounded-3xl p-6 text-center" data-tilt data-reveal style="--d:300ms"><div class="card-glare"></div><div class="card-title text-4xl">—</div><div class="card-sub text-sm mt-2">海外交流</div></div>
-    </div>
-  </section>
+    <!-- 页4 · 作品（透视轮 + 走马灯） -->
+    <section class="page" data-theme="works">
+      <div class="page-inner">
+        <div class="max-w-6xl mx-auto px-5">
+          <div class="flex items-end justify-between mb-10">
+            <div><p class="mag-label text-xs" data-reveal>WORKS / 作品</p><h2 class="text-3xl sm:text-5xl font-black text-white mt-2" data-reveal style="--d:80ms">作品集</h2></div>
+            <span class="vtext mag-label text-xs hidden sm:block" data-reveal style="--d:160ms">PERSPECTIVE WHEEL</span>
+          </div>
+          <div class="wheel" id="wheel">
+            <div class="wheel-item glass card-follow photo-card rounded-3xl overflow-hidden" data-wheel="campus" data-photo="campus"><div class="photo-layer" data-photo="campus"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5"><div class="photo-title text-xl">校园项目</div><div class="photo-sub text-sm">占位作品</div></div></div>
+            <div class="wheel-item glass card-follow photo-card rounded-3xl overflow-hidden" data-wheel="design" data-photo="design"><div class="photo-layer" data-photo="design"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5"><div class="photo-title text-xl">设计作品</div><div class="photo-sub text-sm">占位作品</div></div></div>
+            <div class="wheel-item glass card-follow photo-card rounded-3xl overflow-hidden" data-wheel="code" data-photo="code"><div class="photo-layer" data-photo="code"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5"><div class="photo-title text-xl">代码工程</div><div class="photo-sub text-sm">占位作品</div></div></div>
+            <div class="wheel-item glass card-follow photo-card rounded-3xl overflow-hidden" data-wheel="photo" data-photo="photo"><div class="photo-layer" data-photo="photo"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5"><div class="photo-title text-xl">摄影记录</div><div class="photo-sub text-sm">占位作品</div></div></div>
+            <div class="wheel-item glass card-follow photo-card rounded-3xl overflow-hidden" data-wheel="paper" data-photo="paper"><div class="photo-layer" data-photo="paper"></div><div class="photo-scrim"></div><div class="absolute z-10 bottom-4 left-5"><div class="photo-title text-xl">论文成果</div><div class="photo-sub text-sm">占位作品</div></div></div>
+          </div>
+          <div class="flex justify-center gap-4 mt-8">
+            <button id="wheelPrev" data-magnet class="neu-btn rounded-full w-12 h-12 text-white text-xl">‹</button>
+            <button id="wheelNext" data-magnet class="neu-btn rounded-full w-12 h-12 text-white text-xl">›</button>
+          </div>
+        </div>
 
-</main>
+        <!-- 原效果7 · 无缝走马灯 -->
+        <div class="marquee mt-16">
+          <div class="marquee-track gap-4 pr-4">
+            <div class="flex gap-4 shrink-0">
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🏆 荣誉证书</div>
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🎨 设计作品</div>
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📄 简历样例</div>
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📸 校园活动</div>
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">💻 项目截图</div>
+            </div>
+            <div class="flex gap-4 shrink-0">
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🏆 荣誉证书</div>
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">🎨 设计作品</div>
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📄 简历样例</div>
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">📸 校园活动</div>
+              <div class="w-56 h-32 rounded-2xl bg-white/15 border border-white/20 grid place-items-center text-white font-semibold">💻 项目截图</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-<div class="h-32"></div>
+  </div>
+</div>
 
-<!-- ===== 玻璃停靠栏（Dock） ===== -->
+<!-- ===== 玻璃停靠栏（对应四个模块页） ===== -->
 <nav id="dock" aria-label="dock">
   <div class="dock-inner liquid refract">
-    <button class="dock-item glass" data-dock>🏠</button>
-    <button class="dock-item glass" data-dock>📄</button>
-    <button class="dock-item glass" data-dock>🖼️</button>
-    <button class="dock-item glass" data-dock>👤</button>
+    <button class="dock-item glass active" data-page="0">🏠</button>
+    <button class="dock-item glass" data-page="1">📁</button>
+    <button class="dock-item glass" data-page="2">📄</button>
+    <button class="dock-item glass" data-page="3">🖼️</button>
   </div>
 </nav>
 
@@ -448,11 +383,11 @@ body{
   <div id="expandMask" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
   <div class="panel glass refract rounded-3xl p-6 relative">
     <div class="flex items-center gap-3">
-      <div class="w-11 h-11 rounded-xl grid place-items-center text-xl" id="expandIcon">📄</div>
+      <div class="w-11 h-11 rounded-xl photo-thumb shrink-0" id="expandThumb"></div>
       <div><div id="expandName" class="card-title text-xl">模板详情</div><div id="expandTag" class="card-sub text-xs">标签占位</div></div>
       <button id="expandClose" class="neu-btn ml-auto w-9 h-9 rounded-full grid place-items-center text-white">✕</button>
     </div>
-    <div id="expandImg" class="mt-4 h-52 rounded-2xl bg-gradient-to-br from-indigo-300 to-sky-300 grid place-items-center text-white font-semibold">🖼️ 详情大图占位</div>
+    <div id="expandImg" class="mt-4 h-52 rounded-2xl bg-cover bg-center"></div>
     <p class="card-sub mt-4 text-sm">这里是详情占位文字，后续填充简历结构说明与更多功能。</p>
     <div class="mt-5 flex gap-3">
       <button data-magnet class="neu-btn rounded-xl px-4 py-2 text-white text-sm font-semibold" style="background:linear-gradient(135deg,var(--accent),var(--accent2));">使用模板</button>
@@ -461,7 +396,7 @@ body{
   </div>
 </div>
 
-<!-- ===== 全屏查看（一键总览点选） ===== -->
+<!-- ===== 全屏查看 ===== -->
 <div id="lightbox">
   <div id="lightboxMask" class="absolute inset-0 bg-black/60 backdrop-blur-md"></div>
   <div class="glass refract rounded-3xl p-8 relative text-center" style="max-width:520px;">
@@ -474,8 +409,7 @@ body{
 
 <script>
 /* =====================================================================
-   主题取色表：每个板块对应一张摄影照片 + 从照片提取的主色/发光色
-   替换背景照片：改这里的 photo URL 即可，accent/tint 同步调整
+   照片库：板块背景照片 + 模块前置照片（替换照片改这里）
    ===================================================================== */
 const U = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1600&q=70`;
 const THEMES = {
@@ -483,7 +417,6 @@ const THEMES = {
   archive: { accent:'#d99a55', accent2:'#f2c48d', photo: U('photo-1507842217343-583bb7270b66'), tint:'linear-gradient(180deg,rgba(255,244,224,.48),rgba(50,32,14,.5))' },
   template:{ accent:'#14b8a6', accent2:'#5eead4', photo: U('photo-1499750310107-5fef28a66643'), tint:'linear-gradient(180deg,rgba(204,251,241,.45),rgba(20,40,38,.5))' },
   works:   { accent:'#6366f1', accent2:'#a78bfa', photo: U('photo-1555066931-4365d14bab8c'), tint:'linear-gradient(180deg,rgba(30,27,75,.5),rgba(10,12,30,.6))' },
-  grad:    { accent:'#e11d48', accent2:'#fb7185', photo: U('photo-1523050854058-8df90110c9f1'), tint:'linear-gradient(180deg,rgba(255,228,230,.45),rgba(60,14,28,.5))' },
   wheel: {
     campus: { accent:'#4f8ff7', accent2:'#7dd3fc', photo: U('photo-1541339907198-e08756dedf3f'), tint:'linear-gradient(180deg,rgba(224,242,254,.5),rgba(15,23,42,.45))' },
     design: { accent:'#ec4899', accent2:'#f0abfc', photo: U('photo-1561070791-2526d30994b5'), tint:'linear-gradient(180deg,rgba(252,231,243,.48),rgba(60,10,40,.5))' },
@@ -492,6 +425,25 @@ const THEMES = {
     paper:  { accent:'#10b981', accent2:'#6ee7b7', photo: U('photo-1456513080510-7bf3a84b82f8'), tint:'linear-gradient(180deg,rgba(209,250,229,.45),rgba(10,40,25,.5))' },
   }
 };
+/* 模块前置照片（替换照片改这里，key 对应 HTML 里的 data-photo） */
+const PHOTOS = {
+  portrait: U('photo-1544005313-94ddf0286df2'), // 个人信息 · 证件照/头像风格
+  resume:   U('photo-1512486130939-2c4f79935e4f'), // 简历生成 · 纸张+桌面
+  portfolio:U('photo-1561070791-2526d30994b5'), // 作品集 · 设计展示
+  campus:   U('photo-1541339907198-e08756dedf3f'), // 校园经历 · 校园
+  honor:    U('photo-1523050854058-8df90110c9f1'), // 荣誉证书 · 毕业庆祝
+  data:     U('photo-1551288049-bebda4e38f71'), // 数据统计 · 数据面板
+  skills:   U('photo-1517842645767-c639042777db'), // 技能标签 · 笔记工具
+  design:   U('photo-1561070791-2526d30994b5'), // 设计模板 / 设计作品
+  code:     U('photo-1555066931-4365d14bab8c'), // 代码模板 / 代码工程
+  photo:    U('photo-1500530855697-b586d89ba3ee'), // 摄影记录
+  paper:    U('photo-1456513080510-7bf3a84b82f8'), // 论文成果
+};
+/* 把 data-photo 的元素填充成照片（失败时显示渐变兜底） */
+document.querySelectorAll('.photo-layer[data-photo], .photo-thumb[data-photo]').forEach(el => {
+  const url = PHOTOS[el.dataset.photo];
+  el.style.backgroundImage = url ? `url("${url}"), linear-gradient(160deg,#64748b,#94a3b8)` : 'linear-gradient(160deg,#64748b,#94a3b8)';
+});
 
 /* ---------- 背景照片 A/B 交叉淡入 + 取色同步 ---------- */
 const bgA = document.querySelector('.bg-photo.a');
@@ -510,52 +462,97 @@ function setTheme(t){
 }
 
 /* =====================================================================
-   板块进入视口 → 切换主题（背景照片与配色随板块协调）
+   横向分页：左右滑动切换模块（外层 scroll-snap）
    ===================================================================== */
-const sectionIO = new IntersectionObserver(entries => {
-  entries.forEach(en => {
-    if (en.isIntersecting && en.intersectionRatio > 0.45) {
-      const key = en.target.dataset.theme;
-      if (THEMES[key]) setTheme(THEMES[key]);
-    }
+const viewport = document.getElementById('viewport');
+const pages = [...document.querySelectorAll('.page')];
+const navItems = [...document.querySelectorAll('.nav-item')];
+const dockItems = [...document.querySelectorAll('.dock-item')];
+let currentPage = 0;
+
+function goTo(i){
+  currentPage = Math.max(0, Math.min(pages.length-1, i));
+  viewport.scrollTo({ left: currentPage * viewport.clientWidth, behavior: 'smooth' });
+}
+
+/* 滚动时：同步导航/停靠栏/背景照片/分页视差透明度 */
+let scrollTick = false;
+function onPageScroll(){
+  const w = viewport.clientWidth;
+  const i = Math.round(viewport.scrollLeft / w);
+  if (i !== currentPage) {
+    currentPage = i;
+    // 导航流体高亮跟随
+    navItems.forEach(n => n.classList.toggle('active', n.dataset.nav === pages[i].dataset.theme));
+    const activeNav = navItems.find(n => n.dataset.nav === pages[i].dataset.theme);
+    placeIndicator(activeNav);
+    // 停靠栏激活
+    dockItems.forEach(d => d.classList.toggle('active', +d.dataset.page === i));
+    // 背景照片随当前模块过渡
+    const key = pages[i].dataset.theme;
+    if (THEMES[key]) setTheme(THEMES[key]);
+  }
+  // 模块间轻微视差 + 透明度过渡
+  pages.forEach(p => {
+    const off = p.getBoundingClientRect().left / w; // 0 为当前页
+    const inner = p.querySelector('.page-inner');
+    inner.style.transform = `translateX(${-off * 30}px)`;
+    inner.style.opacity = String(1 - Math.min(0.7, Math.abs(off) * 0.7));
   });
-}, { threshold: [0.45] });
-document.querySelectorAll('[data-section]').forEach(s => sectionIO.observe(s));
-setTheme(THEMES.home); // 初始
+  scrollTick = false;
+}
+viewport.addEventListener('scroll', () => { if (!scrollTick) { requestAnimationFrame(onPageScroll); scrollTick = true; } }, { passive: true });
+
+/* 桌面端：鼠标左右拖拽切页（touch 走原生 scroll-snap，不冲突） */
+let dragging = false, startX = 0, startY = 0, startScroll = 0, isH = null;
+viewport.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') return;
+  dragging = true; isH = null; startX = e.clientX; startY = e.clientY; startScroll = viewport.scrollLeft;
+});
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - startX, dy = e.clientY - startY;
+  if (isH === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) isH = Math.abs(dx) > Math.abs(dy);
+  if (isH) viewport.scrollLeft = startScroll - dx;
+});
+window.addEventListener('pointerup', () => { dragging = false; });
+
+/* 键盘左右切换 */
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') goTo(currentPage + 1);
+  if (e.key === 'ArrowLeft') goTo(currentPage - 1);
+});
+
+/* 导航 / 停靠栏 / 按钮跳转 */
+navItems.forEach(n => n.addEventListener('click', () => goTo(pages.findIndex(p => p.dataset.theme === n.dataset.nav))));
+dockItems.forEach(d => d.addEventListener('click', () => goTo(+d.dataset.page)));
+document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
+  goTo(pages.findIndex(p => p.dataset.theme === b.dataset.goto));
+}));
 
 /* =====================================================================
    新增效果1 · 流体高亮（水滴滑动 + 拖尾 + 跃动）
    ===================================================================== */
-const navItems = [...document.querySelectorAll('.nav-item')];
 const ind = document.getElementById('navInd');
 const glow = document.getElementById('navGlow');
-let activeNav = navItems.find(n => n.classList.contains('active'));
+let activeNav = navItems[0];
 function placeIndicator(el){
-  ind.style.left = el.offsetLeft + 'px';
-  ind.style.width = el.offsetWidth + 'px';
-  glow.style.left = el.offsetLeft + 'px';
-  glow.style.width = el.offsetWidth + 'px';
+  ind.style.left = el.offsetLeft + 'px'; ind.style.width = el.offsetWidth + 'px';
+  glow.style.left = el.offsetLeft + 'px'; glow.style.width = el.offsetWidth + 'px';
 }
 function moveNav(el){
-  ind.classList.remove('dropping'); void ind.offsetWidth; // 重新触发拉伸动画
-  ind.classList.add('dropping');
+  ind.classList.remove('dropping'); void ind.offsetWidth; ind.classList.add('dropping');
   placeIndicator(el);
 }
 navItems.forEach(n => {
   n.addEventListener('mouseenter', () => moveNav(n));
-  n.addEventListener('click', () => {
-    navItems.forEach(x => x.classList.remove('active'));
-    n.classList.add('active');
-    activeNav = n;
-    moveNav(n);
-    document.getElementById(n.dataset.nav)?.scrollIntoView({ behavior:'smooth' });
-  });
+  n.addEventListener('click', () => { activeNav = n; moveNav(n); });
 });
 document.querySelector('.nav-wrap').addEventListener('mouseleave', () => moveNav(activeNav));
 placeIndicator(activeNav);
 
 /* =====================================================================
-   原效果6 · 交错入场（升级：标题先行、条目依次）
+   原效果6 · 交错入场
    ===================================================================== */
 const revealIO = new IntersectionObserver(entries => {
   entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('is-visible'); revealIO.unobserve(en.target); } });
@@ -575,15 +572,11 @@ document.querySelectorAll('[data-tilt]').forEach(card => {
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => { card.style.transform = `perspective(900px) rotateX(${(0.5-py)*8}deg) rotateY(${(px-0.5)*8}deg) translateZ(0)`; });
   });
-  card.addEventListener('mouseleave', () => {
-    if (raf) cancelAnimationFrame(raf);
-    card.style.transition = 'transform .6s var(--ease-out)';
-    card.style.transform = 'perspective(900px) rotateX(0) rotateY(0)';
-  });
+  card.addEventListener('mouseleave', () => { if (raf) cancelAnimationFrame(raf); card.style.transition = 'transform .6s var(--ease-out)'; card.style.transform = 'perspective(900px) rotateX(0) rotateY(0)'; });
 });
 
 /* =====================================================================
-   新增效果2 · 卡片追光（边缘光跟随鼠标，移开熄灭）
+   新增效果2 · 卡片追光
    ===================================================================== */
 document.querySelectorAll('.card-follow').forEach(card => {
   card.addEventListener('mousemove', e => {
@@ -604,16 +597,20 @@ document.addEventListener('mouseenter', () => spotlight.style.opacity='1');
 (function follow(){ cx+=(tx-cx)*.12; cy+=(ty-cy)*.12; spotlight.style.transform=`translate3d(${cx}px,${cy}px,0)`; requestAnimationFrame(follow); })();
 
 /* =====================================================================
-   原效果5 · 视差滚动（背景光斑慢于前景）
+   原效果5 · 视差滚动（改为随当前页纵向滚动，背景照片+光斑平滑变化）
    ===================================================================== */
-const layers = document.querySelectorAll('[data-parallax]');
-let ticking = false;
-function parallax(){ const y=scrollY; layers.forEach(l => l.style.transform=`translate3d(0,${y*parseFloat(l.dataset.parallax)}px,0)`); ticking=false; }
-addEventListener('scroll', () => { if(!ticking){ requestAnimationFrame(parallax); ticking=true; } }, { passive:true });
-parallax();
+const blobs = document.querySelectorAll('[data-parallax]');
+function parallax(y){
+  blobs.forEach(l => l.style.transform = `translate3d(0, ${y * parseFloat(l.dataset.parallax)}px, 0)`);
+  // 背景照片轻微视差（随纵向滚动平滑移动，保留图片变化过程）
+  const py = y * 0.02;
+  bgA.style.transform = `translateY(${py}px) scale(1.1)`;
+  bgB.style.transform = `translateY(${py}px) scale(1.1)`;
+}
+pages.forEach(p => p.addEventListener('scroll', () => { if (p === pages[currentPage]) parallax(p.scrollTop); }, { passive: true }));
 
 /* =====================================================================
-   新增效果5 · 磁吸按钮（靠近吸附，点按收缩松手回弹）
+   新增效果5 · 磁吸按钮
    ===================================================================== */
 document.querySelectorAll('[data-magnet]').forEach(btn => {
   btn.addEventListener('mousemove', e => {
@@ -627,28 +624,26 @@ document.querySelectorAll('[data-magnet]').forEach(btn => {
 });
 
 /* =====================================================================
-   新增效果4 · 原位展开（以点击点为变换中心）
+   新增效果4 · 原位展开
    ===================================================================== */
 const expand = document.getElementById('expand');
 function openExpand(card, e){
   const r = card.getBoundingClientRect();
-  const ox = e.clientX - r.left, oy = e.clientY - r.top;
   const panel = expand.querySelector('.panel');
-  panel.style.transformOrigin = `${ox}px ${oy}px`;
-  document.getElementById('expandIcon').textContent = card.querySelector('.w-11')?.textContent || '📄';
+  panel.style.transformOrigin = `${e.clientX - r.left}px ${e.clientY - r.top}px`;
+  document.getElementById('expandThumb').style.backgroundImage = `url("${PHOTOS[card.dataset.photo]}"), linear-gradient(160deg,#64748b,#94a3b8)`;
+  document.getElementById('expandImg').style.backgroundImage = `url("${PHOTOS[card.dataset.photo]}"), linear-gradient(160deg,#64748b,#94a3b8)`;
   document.getElementById('expandName').textContent = card.dataset.name;
   document.getElementById('expandTag').textContent = card.dataset.tag;
-  document.getElementById('expandImg').className = 'mt-4 h-52 rounded-2xl grid place-items-center text-white font-semibold bg-gradient-to-br ' + card.dataset.img;
   expand.classList.add('open'); document.body.style.overflow='hidden';
 }
 function closeExpand(){ expand.classList.remove('open'); document.body.style.overflow=''; }
 document.querySelectorAll('.expand-trigger').forEach(c => c.addEventListener('click', e => openExpand(c, e)));
 document.getElementById('expandMask').addEventListener('click', closeExpand);
 document.getElementById('expandClose').addEventListener('click', closeExpand);
-addEventListener('keydown', e => { if(e.key==='Escape'){ closeExpand(); closeLightbox(); } });
 
 /* =====================================================================
-   新增效果6 · 一键总览（摊开 / 点选全屏查看）
+   新增效果6 · 一键总览
    ===================================================================== */
 const stack = document.getElementById('stack');
 const spreadBtn = document.getElementById('spreadBtn');
@@ -663,12 +658,12 @@ function openLightbox(card){
   lightbox.classList.add('open'); document.body.style.overflow='hidden';
 }
 function closeLightbox(){ lightbox.classList.remove('open'); document.body.style.overflow=''; }
-document.querySelectorAll('.stack-card').forEach(c => c.addEventListener('click', () => { if(stack.classList.contains('spread')) openLightbox(c); }));
+document.querySelectorAll('.stack-card').forEach(c => c.addEventListener('click', () => { if (stack.classList.contains('spread')) openLightbox(c); }));
 document.getElementById('lightboxMask').addEventListener('click', closeLightbox);
 document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
 
 /* =====================================================================
-   新增效果7 · 透视轮（轮播 + 背景配色同步）
+   新增效果7 · 透视轮（背景配色同步）
    ===================================================================== */
 const wheelItems = [...document.querySelectorAll('.wheel-item')];
 let wheelIndex = 0;
@@ -687,21 +682,22 @@ document.getElementById('wheelNext').addEventListener('click', () => { wheelInde
 renderWheel();
 
 /* =====================================================================
-   新增效果8 · 玻璃停靠栏（悬停按键抬起放大，macOS 式）
+   新增效果8 · 玻璃停靠栏（悬停抬起放大）
    ===================================================================== */
 const dock = document.getElementById('dock');
-const dockItems = [...dock.querySelectorAll('.dock-item')];
 dock.querySelector('.dock-inner').addEventListener('mousemove', e => {
   dockItems.forEach(item => {
     const r = item.getBoundingClientRect();
-    const c = r.left + r.width/2;
-    const d = Math.abs(e.clientX - c);
+    const d = Math.abs(e.clientX - (r.left + r.width/2));
     const lift = Math.max(0, 1 - d / 150);
     item.style.transform = `translateY(${-lift*18}px) scale(${1 + lift*0.32})`;
-    item.style.boxShadow = lift > 0.1 ? `0 ${10+lift*20}px 30px rgba(0,0,0,${0.2+lift*0.2})` : '';
   });
 });
-dock.querySelector('.dock-inner').addEventListener('mouseleave', () => { dockItems.forEach(i => { i.style.transform=''; i.style.boxShadow=''; }); });
+dock.querySelector('.dock-inner').addEventListener('mouseleave', () => { dockItems.forEach(i => i.style.transform = ''); });
+
+/* 初始渲染 */
+setTheme(THEMES.home);
+onPageScroll();
 </script>
 </body>
 </html>
