@@ -455,7 +455,7 @@ const PHOTOS = {
   paper:    U('photo-1456513080510-7bf3a84b82f8'), // 论文成果
   award:    U('photo-1567427017947-545c5f8d16ad'), // 成绩总览 · 国家奖学金（奖杯）
   math:     U('photo-1554224155-8d04cb21cd6c'), // 成绩总览 · 数学建模（计算）
-  grad:     U('photo-1523050854058-8df90110c9f1'), // 成绩总览 · 优秀毕业生（毕业）
+  grad:     U('photo-1523240795612-9a054b0db644'), // 成绩总览 · 优秀毕业生（毕业照）
   project:  U('photo-1522071820081-009f0129c71c'), // 成绩总览 · 大创项目（团队协作）
 };
 /* 把 data-photo 的元素填充成照片（失败时显示渐变兜底） */
@@ -505,9 +505,8 @@ function onPageScroll(){
     navItems.forEach(n => n.classList.toggle('active', n.dataset.nav === pages[i].dataset.theme));
     const activeNav = navItems.find(n => n.dataset.nav === pages[i].dataset.theme);
     placeIndicator(activeNav);
-    // 停靠栏激活
+    // 停靠栏激活（选中项不再抬升，仅高亮，两侧状态同步）
     dockItems.forEach(d => d.classList.toggle('active', +d.dataset.page === i));
-    renderDock(); // 选中项弹出 + 相邻项让位
     // 背景照片随当前模块过渡
     const key = pages[i].dataset.theme;
     if (THEMES[key]) setTheme(THEMES[key]);
@@ -711,23 +710,22 @@ renderWheel();
 const dock = document.getElementById('dock');
 let dockHoverX = null;
 function renderDock(){
-  const active = currentPage;
-  dockItems.forEach((item, i) => {
-    let tx = 0, ty = 0, s = 1;
-    const rel = i - active;
-    if (rel === 0) { ty = -16; s = 1.2; }             // 选中项弹出上浮
-    else if (Math.abs(rel) === 1) { tx = rel * 8; }    // 相邻项自动让位
-    if (dockHoverX != null) {                          // 悬停琴键抬起（叠加）
+  // 仅悬停/手指划过时琴键式弹簧轻跳，选中项不再抬升、不再撑开空隙
+  dockItems.forEach(item => {
+    let ty = 0, s = 1;
+    if (dockHoverX != null) {
       const r = item.getBoundingClientRect();
       const d = Math.abs(dockHoverX - (r.left + r.width/2));
       const lift = Math.max(0, 1 - d/150);
-      ty -= lift * 16; s = Math.max(s, 1 + lift*0.28);
+      ty = -lift * 16; s = 1 + lift * 0.28;
     }
-    item.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    item.style.transform = `translateY(${ty}px) scale(${s})`;
   });
 }
 dock.querySelector('.dock-inner').addEventListener('mousemove', e => { dockHoverX = e.clientX; renderDock(); });
 dock.querySelector('.dock-inner').addEventListener('mouseleave', () => { dockHoverX = null; renderDock(); });
+dock.querySelector('.dock-inner').addEventListener('touchmove', e => { const t = e.touches[0]; dockHoverX = t.clientX; renderDock(); }, { passive: true });
+dock.querySelector('.dock-inner').addEventListener('touchend', () => { dockHoverX = null; renderDock(); });
 renderDock();
 
 /* 初始渲染 */
